@@ -1,103 +1,267 @@
 name: CI
 
+# Four lanes, each proving one thing the course asks for:
+#
+#   unit        white box + unit testing (Bai 7, Bai 8) with a coverage floor
+#   integration module integration against a real Postgres (Bai 8)
+#   frontend    the application under test still compiles
+#   e2e         Selenium Grid driving two browsers at once (Bai 9)
+#
+# They are SEPARATE JOBS on purpose. The unit lane must stay fast and must not
+# depend on Docker: it is the lane that runs on every push and the one whose
+# coverage number is the deliverable. An engine that fails to start in the
+# integration lane would otherwise turn the unit lane red for a reason that has
+# nothing to do with any test.
+#
+# No `paths` filter. A filter that skips the workflow on documentation-only
+# changes leaves required checks absent rather than passing, which blocks the
+# pull request with nothing in the UI to explain why.
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only by default. No lane here writes to the repository; the e2e lane
+# publishes its report as an artifact, which needs no extra scope.
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: "17"
+  NODE_VERSION: "22"
 
 jobs:
 
-  # Kiem thu don vi + do bao phu
-  backend:
-    name: Backend - unit test
+  # ---------------------------------------------------------------------------
+  unit:
+    name: Unit tests and coverage
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
 
-      - name: Cai Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@7a6d8a8234af8eb26422e24e3006232cccaa061b # v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      - name: Chay unit test
+      # Surefire excludes **/e2e/**, so this is unit tests only. JaCoCo's
+      # report goal is bound to the `test` phase, so the report exists after
+      # this step without a second invocation.
+      - name: Run unit tests
         working-directory: backend
         run: mvn -B test
 
-      - name: Luu bao cao do bao phu
+      # The coverage number is the point of the white box chapter, so it is
+      # read out of the XML rather than left for a human to open the HTML.
+      # Branch coverage is reported separately from line coverage because the
+      # whole lesson is that the two differ.
+      - name: Report coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        working-directory: backend
+        run: |
+          REPORT=target/site/jacoco/jacoco.xml
+          if [ ! -f "$REPORT" ]; then
+            echo "No JaCoCo report at $REPORT" >&2
+            exit 1
+          fi
+
+          python3 - "$REPORT" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import sys, xml.etree.ElementTree as ET
+
+          root = ET.parse(sys.argv[1]).getroot()
+
+          def pct(node, kind):
+              for c in node.findall("counter"):
+                  if c.get("type") == kind:
+                      missed = int(c.get("missed"))
+                      covered = int(c.get("covered"))
+                      total = missed + covered
+                      return 100.0 * covered / total if total else 100.0
+              return 100.0
+
+          print("## Coverage\n")
+          print("| Class | Line | Branch |")
+          print("|---|---:|---:|")
+
+          for pkg in root.findall("package"):
+              for cls in pkg.findall("class"):
+                  name = cls.get("name").split("/")[-1]
+                  print(f"| {name} | {pct(cls,'LINE'):.0f}% | {pct(cls,'BRANCH'):.0f}% |")
+
+          print(f"\n**Total line {pct(root,'LINE'):.0f}%, "
+                f"branch {pct(root,'BRANCH'):.0f}%**")
+          PY
+
+      # The report is the evidence for the seminar, so it is kept whether the
+      # tests passed or not: a failing run is exactly when the numbers matter.
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: jacoco-report
           path: backend/target/site/jacoco/
+          retention-days: 14
 
-  # Bien dich giao dien
-  frontend:
-    name: Frontend - build
+  # ---------------------------------------------------------------------------
+  integration:
+    name: Integration tests (Postgres)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # A service container rather than docker compose. These tests need the
+    # database and nothing else, and a service container is torn down by the
+    # runner even when a step is cancelled mid-run.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: library
+          POSTGRES_USER: library
+          POSTGRES_PASSWORD: library
+        ports:
+          - 5432:5432
+        # Without the health check the first test can connect before Postgres
+        # finishes its own bootstrap restart and fail on a closed socket.
+        options: >-
+          --health-cmd "pg_isready -U library -d library"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
 
-      - name: Cai Node 22
-        uses: actions/setup-node@v4
+      - uses: actions/setup-java@7a6d8a8234af8eb26422e24e3006232cccaa061b # v4
         with:
-          node-version: "22"
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      # Runs Flyway against a real engine. A migration that only works on H2
+      # would pass the unit lane and fail here, which is the point of having
+      # this lane at all.
+      - name: Run integration tests
+        working-directory: backend
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/library
+          DB_USER: library
+          DB_PASSWORD: library
+        run: mvn -B test -Dtest='*IntegrationTest' -DfailIfNoTests=false
+
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Cai thu vien
+      - name: Install dependencies
         working-directory: frontend
         run: npm ci
 
-      - name: Kiem lint
+      - name: Lint
         working-directory: frontend
         run: npm run lint
 
+      # `next build` runs tsc, so a type error fails here rather than at run
+      # time in front of the e2e lane.
       - name: Build
         working-directory: frontend
         run: npm run build
 
-  # Kiem thu giao dien bang Selenium Grid
+  # ---------------------------------------------------------------------------
   e2e:
-    name: E2E - Selenium Grid
+    name: E2E on Selenium Grid
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
+    timeout-minutes: 25
+
+    # Gated on the other three. Starting six containers to discover that the
+    # frontend does not compile wastes four minutes and reports the failure
+    # under the wrong name.
+    needs: [unit, integration, frontend]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
 
-      - name: Cai Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@7a6d8a8234af8eb26422e24e3006232cccaa061b # v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      - name: Dung ca he thong
-        run: docker compose up -d --build postgres backend frontend selenium-hub chrome firefox
+      - name: Start the stack
+        run: docker compose up -d --build
 
-      - name: Cho dich vu san sang
+      # Polls each service rather than sleeping a fixed time. The Spring Boot
+      # container is the slow one; Flyway runs both migrations before the port
+      # opens, so `/api/books` answering means the schema and the seed data are
+      # both in place.
+      - name: Wait for services
         run: |
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:8080/api/books > /dev/null \
-               && curl -sf http://localhost:3000 > /dev/null \
-               && curl -sf http://localhost:4444/wd/hub/status > /dev/null; then
-              echo "san sang"
+            api=$(curl -sf -o /dev/null -w '%{http_code}' http://localhost:8080/api/books || true)
+            web=$(curl -sf -o /dev/null -w '%{http_code}' http://localhost:3000 || true)
+            hub=$(curl -sf http://localhost:4444/status | grep -c '"ready": true' || true)
+
+            if [ "$api" = "200" ] && [ "$web" = "200" ] && [ "$hub" -ge 1 ]; then
+              echo "api=$api web=$web grid=ready after $((i * 5))s"
               exit 0
             fi
             sleep 5
           done
-          echo "qua thoi gian cho"
-          docker compose logs --tail 50
+
+          echo "Services did not come up in 300s (api=$api web=$web grid=$hub)" >&2
+          docker compose ps
+          docker compose logs --tail 80
           exit 1
 
-      - name: Chay test Selenium
+      # The `e2e` profile switches Failsafe on; without it `verify` runs the
+      # unit tests again and no Selenium test at all.
+      #
+      # `-Dsurefire.skip=true`, NOT `-DskipTests`. The latter is read by
+      # Failsafe as well and would skip the very tests this lane exists to run,
+      # leaving a green job that proved nothing.
+      - name: Run Selenium tests
         working-directory: backend
-        run: mvn -B verify -Pe2e -DskipUnitTests
+        env:
+          GRID_URL: http://localhost:4444
+          BASE_URL: http://localhost:3000
+        run: mvn -B verify -Pe2e -Dsurefire.skip=true
 
-      - name: Go he thong
+      # Container logs are the only way to tell a product bug from a container
+      # that never started, and they are gone once the runner is reclaimed.
+      - name: Collect logs on failure
+        if: failure()
+        run: docker compose logs --no-color > docker-logs.txt
+
+      - name: Upload e2e results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-results
+          path: |
+            backend/target/failsafe-reports/
+            docker-logs.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Tear down
         if: always()
         run: docker compose down -v

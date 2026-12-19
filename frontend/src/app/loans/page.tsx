@@ -5,28 +5,19 @@ import { useEffect, useState } from "react";
 
 import { TopBar } from "@/components/top-bar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { lateFee, loansOf, money, renew } from "@/lib/api";
 import { currentMember } from "@/lib/session";
 import { Loan, Member } from "@/lib/types";
+
+const STATUS_LABEL: Record<string, string> = {
+  BORROWED: "Dang muon",
+  OVERDUE: "Qua han",
+  RETURNED: "Da tra",
+  LOST: "Bao mat",
+};
 
 export default function LoansPage() {
   const router = useRouter();
@@ -82,123 +73,142 @@ export default function LoansPage() {
   }
 
   return (
-    <div className="min-h-screen bg-muted/40">
+    <div className="min-h-screen">
       <TopBar member={member} />
 
-      <main className="mx-auto grid max-w-5xl gap-4 p-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Phieu dang muon</CardTitle>
-            <CardDescription>
-              Gia han them mot tuan. Luat BR-08, BR-09, BR-10.
-            </CardDescription>
-          </CardHeader>
+      <main className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
+        <h1 className="display-tight text-3xl font-semibold sm:text-4xl">
+          Phieu dang muon
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+          Moi phieu gia han them bay ngay, toi da hai lan.
+        </p>
 
-          <CardContent>
-            {message !== "" && (
-              <Alert
-                id={failed ? "renew-error" : "renew-success"}
-                variant={failed ? "destructive" : "default"}
-                className="mb-4"
-              >
-                <AlertDescription>{message}</AlertDescription>
-              </Alert>
-            )}
+        {message !== "" && (
+          <Alert
+            id={failed ? "renew-error" : "renew-success"}
+            variant={failed ? "destructive" : "default"}
+            className="mt-6 rounded-xl"
+          >
+            <AlertDescription>{message}</AlertDescription>
+          </Alert>
+        )}
 
-            {loans.length === 0 ? (
-              <p id="no-loans" className="text-sm text-muted-foreground">
-                Chua muon quyen nao.
-              </p>
-            ) : (
-              <Table id="loan-table">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Phieu</TableHead>
-                    <TableHead>Ten sach</TableHead>
-                    <TableHead>Han tra</TableHead>
-                    <TableHead className="text-right">So lan gia han</TableHead>
-                    <TableHead>Trang thai</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
+        {loans.length === 0 ? (
+          <p
+            id="no-loans"
+            className="mt-8 rounded-2xl bg-secondary p-10 text-center text-sm text-muted-foreground"
+          >
+            Chua muon quyen nao.
+          </p>
+        ) : (
+          <div id="loan-table" className="mt-8 grid gap-4">
+            {loans.map((l) => {
+              const overdue = l.status === "OVERDUE";
 
-                <TableBody>
-                  {loans.map((l) => (
-                    <TableRow key={l.loanId} id={`loan-row-${l.loanId}`}>
-                      <TableCell className="font-mono">{l.loanId}</TableCell>
-                      <TableCell className="font-medium">
-                        {l.bookTitle}
-                      </TableCell>
-                      <TableCell id={`due-date-${l.loanId}`}>
-                        {l.dueDate}
-                      </TableCell>
-                      <TableCell
-                        className="text-right"
-                        id={`renew-count-${l.loanId}`}
+              return (
+                <article
+                  key={l.loanId}
+                  id={`loan-row-${l.loanId}`}
+                  className="rounded-2xl bg-secondary p-6 sm:flex sm:items-center sm:justify-between sm:gap-6"
+                >
+                  <div className="min-w-0">
+                    <h2 className="display-tight text-lg font-semibold leading-snug">
+                      {l.bookTitle}
+                    </h2>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                      <span>
+                        Han tra{" "}
+                        <span
+                          id={`due-date-${l.loanId}`}
+                          className="font-medium text-foreground"
+                        >
+                          {l.dueDate}
+                        </span>
+                      </span>
+
+                      <span>
+                        Da gia han{" "}
+                        <span
+                          id={`renew-count-${l.loanId}`}
+                          className="font-medium text-foreground"
+                        >
+                          {l.renewCount}
+                        </span>
+                        /2
+                      </span>
+
+                      <span
+                        className={
+                          "rounded-full px-2.5 py-0.5 text-xs font-medium " +
+                          (overdue
+                            ? "bg-destructive/10 text-destructive"
+                            : "bg-background text-muted-foreground")
+                        }
                       >
-                        {l.renewCount}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            l.status === "OVERDUE" ? "destructive" : "secondary"
-                          }
-                        >
-                          {l.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          id={`btn-renew-${l.loanId}`}
-                          disabled={busyId === l.loanId}
-                          onClick={() => onRenew(l.loanId)}
-                        >
-                          Gia han
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+                        {STATUS_LABEL[l.status] ?? l.status}
+                      </span>
+                    </div>
+                  </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Uoc tinh phi tra tre</CardTitle>
-            <CardDescription>
-              Luat BR-01 den BR-05. Tuan dau 5.000d mot ngay, tu ngay thu 8 la
-              10.000d, tran 150.000d, qua 30 ngay tinh mat sach.
-            </CardDescription>
-          </CardHeader>
+                  <Button
+                    variant="outline"
+                    id={`btn-renew-${l.loanId}`}
+                    disabled={busyId === l.loanId}
+                    onClick={() => onRenew(l.loanId)}
+                    className="mt-5 h-11 w-full shrink-0 rounded-full bg-background font-medium sm:mt-0 sm:w-auto sm:px-7"
+                  >
+                    Gia han
+                  </Button>
+                </article>
+              );
+            })}
+          </div>
+        )}
 
-          <CardContent>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="grid gap-2">
-                <Label htmlFor="days-late">So ngay tre</Label>
-                <Input
-                  id="days-late"
-                  className="w-32"
-                  value={days}
-                  onChange={(e) => setDays(e.target.value)}
-                />
-              </div>
+        {/* Uoc tinh phi tra tre */}
+        <section className="mt-12 rounded-2xl bg-secondary p-6 sm:p-8">
+          <h2 className="display-tight text-xl font-semibold sm:text-2xl">
+            Uoc tinh phi tra tre
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            Tuan dau 5.000d mot ngay, tu ngay thu tam la 10.000d. Toi da
+            150.000d. Qua 30 ngay tinh mat sach, 200.000d.
+          </p>
 
-              <Button id="btn-calc-fee" onClick={onCalcFee}>
-                Tinh phi
-              </Button>
-
-              {fee !== null && (
-                <p className="text-lg font-semibold" id="fee-result">
-                  {money(fee)}
-                </p>
-              )}
+          <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end">
+            <div className="grid gap-2">
+              <Label htmlFor="days-late" className="text-sm">
+                So ngay tre
+              </Label>
+              <Input
+                id="days-late"
+                inputMode="numeric"
+                value={days}
+                onChange={(e) => setDays(e.target.value)}
+                className="h-12 rounded-xl bg-background text-base sm:w-32"
+              />
             </div>
-          </CardContent>
-        </Card>
+
+            <Button
+              id="btn-calc-fee"
+              onClick={onCalcFee}
+              className="h-12 rounded-full font-medium sm:px-7"
+            >
+              Tinh phi
+            </Button>
+
+            {fee !== null && (
+              <p
+                id="fee-result"
+                className="display-tight text-3xl font-semibold sm:ml-4 sm:text-4xl"
+              >
+                {money(fee)}
+              </p>
+            )}
+          </div>
+        </section>
       </main>
     </div>
   );

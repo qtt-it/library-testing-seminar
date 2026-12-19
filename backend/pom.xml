@@ -61,6 +61,13 @@
       <scope>runtime</scope>
     </dependency>
 
+    <!-- Swagger UI, sinh tai lieu API tu chinh cac controller -->
+    <dependency>
+      <groupId>org.springdoc</groupId>
+      <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+      <version>2.7.0</version>
+    </dependency>
+
     <!-- JUnit 5, AssertJ, MockMvc di kem trong starter-test -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -152,6 +159,10 @@
               <includes>
                 <include>**/e2e/*IT.java</include>
               </includes>
+              <!-- Chrome va Firefox chay cung luc tren Grid. Hai lop chu
+                   khong phai hai method, vi moi lop mo trinh duyet rieng. -->
+              <parallel>classes</parallel>
+              <threadCount>2</threadCount>
             </configuration>
             <executions>
               <execution>

@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: library
       POSTGRES_PASSWORD: library
     ports:
-      - "5433:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -28,7 +28,7 @@ services:
       DB_USER: library
       DB_PASSWORD: library
     ports:
-      - "8080:8080"
+      - "${API_PORT:-8080}:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -37,26 +37,37 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        # Dia chi nay di vao bundle luc build. Trinh duyet goi no, khong phai
+        # may chu, nen phai la dia chi nhin tu ngoai mang Docker chu khong
+        # phai ten service. Tren CI, noi trinh duyet nam trong Grid, dung
+        # host.docker.internal; mac dinh de localhost cho nguoi chay tay.
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
     container_name: library-web
-    environment:
-      # trinh duyet goi thang vao cong 8080 tren may that
-      NEXT_PUBLIC_API_URL: http://localhost:8080
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3000}:3000"
     depends_on:
       - backend
 
   # --- Selenium Grid ---
+  #
+  # Anh seleniarm chu khong phai selenium chinh chu: ban chinh chu chi co
+  # amd64, may Apple Silicon keo ve se bao "no matching manifest for
+  # linux/arm64". seleniarm xuat ban ca hai kien truc nen chay duoc o ca may
+  # sinh vien lan runner Linux cua CI, khong can doi file theo may.
+  #
+  # Node la Chromium chu khong phai Chrome: Google khong phat hanh Chrome cho
+  # ARM Linux. Voi WebDriver thi hai cai nhu nhau, van yeu cau ChromeOptions.
   selenium-hub:
-    image: selenium/hub:4.27
+    image: seleniarm/hub:latest
     container_name: selenium-hub
     ports:
       - "4442:4442"
       - "4443:4443"
-      - "4444:4444"
+      - "${GRID_PORT:-4444}:4444"
 
   chrome:
-    image: selenium/node-chrome:4.27
+    image: seleniarm/node-chromium:latest
     shm_size: 2gb
     depends_on:
       - selenium-hub
@@ -67,7 +78,7 @@ services:
       SE_NODE_MAX_SESSIONS: 2
 
   firefox:
-    image: selenium/node-firefox:4.27
+    image: seleniarm/node-firefox:latest
     shm_size: 2gb
     depends_on:
       - selenium-hub

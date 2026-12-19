@@ -28,6 +28,12 @@ Kiem thu don vi hop trang cho he thong muon sach thu vien:
 | JUnit 5 | Viet unit test | CLO2.2 Unit-test |
 | JaCoCo | Do do bao phu | Bai 7 |
 | Maven | Tai thu vien, chay test bang mot lenh | CLO2.2 Automation |
+| Spring Boot | Lop REST boc quanh phan nghiep vu | de co giao dien cho Selenium chay len |
+| PostgreSQL + Flyway | CSDL va migration | du lieu that thay vi bien trong bo nho |
+| Next.js | Giao dien, la phan mem duoc kiem thu | - |
+| Selenium WebDriver | Kiem thu giao dien | Bang IV cua bai bao so 17 |
+| Selenium Grid | Chay nhieu trinh duyet cung luc | Bang IV cua bai bao so 17 |
+| Docker Compose | Dung ca he thong bang mot lenh | de CI chay duoc test giao dien |
 | GitHub Actions | CI tu chay test moi lan day ma | CLO2.2 Automation |
 | Jira | Quan ly story, test case, phieu loi | CLO2.1 |
 
@@ -35,22 +41,90 @@ Kiem thu don vi hop trang cho he thong muon sach thu vien:
 
 ## Chay thu
 
-Can Java 17 tro len va Maven.
+### Chi chay unit test
+
+Can Java 17 va Maven. Khong can Docker.
 
 ```bash
+cd backend
 mvn test
 ```
 
-Lenh nay bien dich ma, chay toan bo test, do do bao phu va xuat bao cao.
+Lenh nay bien dich, chay unit test, do do bao phu va xuat bao cao ra
+`backend/target/site/jacoco/index.html`.
 
-Xem bao cao do bao phu:
+Neu may co nhieu ban Java, ep dung ban 17: JaCoCo 0.8.12 chua doc duoc
+bytecode cua Java 24 tro len va se bao `Unsupported class file major version`.
 
 ```bash
-open target/site/jacoco/index.html
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
 ```
 
-Mo bang NetBeans: `File > Open Project`, tro vao thu muc nay. NetBeans tu
-nhan dien project Maven.
+### Dung ca he thong
+
+```bash
+docker compose up -d --build
+```
+
+Sau chung mot phut:
+
+| Dia chi | La gi |
+|---------|-------|
+| http://localhost:3000 | giao dien |
+| http://localhost:8080/api/books | API |
+| http://localhost:4444 | bang dieu khien Selenium Grid |
+
+Neu may dang chay thu khac o nhung cong do, tao file `.env` canh
+`docker-compose.yml` va dat lai:
+
+```
+DB_PORT=5433
+API_PORT=8081
+WEB_PORT=3001
+PUBLIC_API_URL=http://host.docker.internal:8081
+```
+
+`PUBLIC_API_URL` phai doi cung voi `API_PORT`: dia chi nay duoc nhung vao
+bundle cua Next.js luc build chu khong doc luc chay, nen doi mot minh
+`API_PORT` thi trinh duyet van goi cong cu.
+
+### Chay test giao dien
+
+He thong phai dang chay truoc.
+
+```bash
+cd backend
+mvn verify -Pe2e -Dsurefire.skip=true
+```
+
+Cung bo kich ban chay tren ca Chrome lan Firefox, hai trinh duyet song song
+tren Grid. Dung `-Dsurefire.skip=true` chu khong phai `-DskipTests`: cai sau
+tat luon Failsafe, nghia la tat dung phan test ma lenh nay can chay.
+
+### Tai khoan thu nghiem
+
+Mat khau tat ca deu la `123456`. Moi tai khoan dung cho mot truong hop khac
+nhau, dat san trong `V2__seed_data.sql`.
+
+| Ma | Loai | Dac diem | Dung de kiem |
+|----|------|----------|--------------|
+| SV001 | Sinh vien | sach dang muon 0, khong no | truong hop binh thuong |
+| SV002 | Sinh vien | dang muon 3 quyen | BR-06 cham tran muon |
+| SV003 | Sinh vien | no 60.000d | BR-07 no qua han muc |
+| SV004 | Sinh vien | no dung 50.000d | BR-07 ngay tai bien, van muon duoc |
+| GV001 | Giang vien | dang muon 4 quyen | han muc 10 quyen, va BR-04 giam gia |
+| TT001 | Thu thu | khong no | phan quyen |
+| SV009 | Sinh vien | tai khoan bi khoa | nhanh tu choi dau tien |
+
+Phieu muon co san:
+
+| Phieu | Thanh vien | Sach | Han tra | Da gia han | Dung de kiem |
+|-------|-----------|------|---------|-----------|--------------|
+| L001 | SV002 | B001 | 25/12/2026 | 0 | gia han thanh cong |
+| L002 | SV002 | B005 | 22/12/2026 | 2 | BR-08 het luot gia han |
+| L003 | SV002 | B004 | 28/12/2026 | 0 | BR-09 sach da co nguoi dat |
+| L004 | SV003 | B002 | 10/12/2026 | 1 | BR-10 qua han |
+| L005 | GV001 | B006 | 10/01/2027 | 0 | phieu cua giang vien |
 
 ---
 
@@ -58,17 +132,34 @@ nhan dien project Maven.
 
 ```
 library-testing/
-├── pom.xml                      khai bao JUnit 5 va JaCoCo
-├── .github/workflows/ci.yml     GitHub Actions
-└── src/
-    ├── main/java/com/hoasen/library/
-    │   ├── model/         Book, Member, Loan - du lieu
-    │   ├── service/       FeeCalculator, LoanService - logic nghiep vu
-    │   └── repository/    BookRepository (interface) - cho cam stub
-    └── test/java/com/hoasen/library/
-        ├── whitebox/      test thiet ke theo nhanh trong ma
-        └── stub/          FakeBookRepository
+├── docker-compose.yml           Postgres, API, web, Selenium Grid
+├── .github/workflows/ci.yml     bon lan: unit, tich hop, frontend, e2e
+│
+├── backend/
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/com/hoasen/library/
+│       │   ├── model/         Book, Member, Loan - thuc the JPA
+│       │   ├── service/       FeeCalculator, LoanService - logic nghiep vu
+│       │   ├── repository/    BookRepository (interface) - cho cam stub
+│       │   └── api/           controller REST
+│       ├── main/resources/db/migration/   Flyway
+│       └── test/java/com/hoasen/library/
+│           ├── whitebox/      test thiet ke theo nhanh trong ma
+│           ├── blackbox/      bang quyet dinh, chuyen trang thai, gia tri bien
+│           ├── integration/   ca tang, chay voi Postgres that
+│           ├── e2e/           Selenium tren Grid
+│           └── stub/          FakeBookRepository
+│
+└── frontend/                    Next.js, la phan mem duoc kiem thu
+    └── src/
+        ├── app/               man hinh dang nhap, danh muc, phieu muon
+        ├── components/        component dung chung
+        └── lib/               goi API
 ```
+
+Giao dien khong tinh lai luat nghiep vu. Moi quyet dinh deu goi xuong REST,
+nen chi co mot ban luat duy nhat nam ben Java - dung ban ma JUnit dang kiem.
 
 Package dat theo ten mien nguoc `hoasen.edu.vn` thanh `com.hoasen`, dung
 quy uoc cua Java va Maven.

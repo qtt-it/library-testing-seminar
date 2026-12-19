@@ -4,6 +4,12 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+
+# NEXT_PUBLIC_* duoc nhung vao bundle luc BUILD chu khong doc luc chay, nen
+# dia chi API phai di vao tu day. Dat o environment cua container thi khong
+# co tac dung: bundle da co san chuoi cu roi.
+ARG NEXT_PUBLIC_API_URL=http://localhost:8080
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npm run build
 
 # --- chay ---

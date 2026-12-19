@@ -5,23 +5,7 @@ import { useEffect, useState } from "react";
 
 import { TopBar } from "@/components/top-bar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { borrow, listBooks } from "@/lib/api";
 import { currentMember, saveSession } from "@/lib/session";
 import { Book, Member } from "@/lib/types";
@@ -57,7 +41,6 @@ export default function CatalogPage() {
         setFailed(false);
         setMessage("Muon sach thanh cong");
 
-        // so sach dang muon doi roi, lay lai danh sach va cap nhat phien
         const next = { ...member, borrowedCount: member.borrowedCount + 1 };
         setMember(next);
         saveSession(next);
@@ -76,75 +59,84 @@ export default function CatalogPage() {
   }
 
   return (
-    <div className="min-h-screen bg-muted/40">
+    <div className="min-h-screen">
       <TopBar member={member} />
 
-      <main className="mx-auto max-w-5xl p-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Danh muc sach</CardTitle>
-            <CardDescription>
-              Chon mot quyen de muon. He thong kiem tra BR-06 va BR-07 truoc khi
-              cho muon.
-            </CardDescription>
-          </CardHeader>
+      <main className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
+        <h1 className="display-tight text-3xl font-semibold sm:text-4xl">
+          Danh muc sach
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+          {books.length} dau sach. He thong kiem tra han muc va no phi truoc
+          khi cho muon.
+        </p>
 
-          <CardContent>
-            {message !== "" && (
-              <Alert
-                id={failed ? "borrow-error" : "borrow-success"}
-                variant={failed ? "destructive" : "default"}
-                className="mb-4"
+        {message !== "" && (
+          <Alert
+            id={failed ? "borrow-error" : "borrow-success"}
+            variant={failed ? "destructive" : "default"}
+            className="mt-6 rounded-xl"
+          >
+            <AlertDescription>{message}</AlertDescription>
+          </Alert>
+        )}
+
+        {/* Luoi the, khong phai bang: tren dien thoai bang bi tran ngang */}
+        <div id="book-table" className="mt-8 grid gap-4 sm:grid-cols-2">
+          {books.map((b) => {
+            const soldOut = b.availableCopies === 0;
+
+            return (
+              <article
+                key={b.bookId}
+                id={`book-row-${b.bookId}`}
+                className="flex flex-col rounded-2xl bg-secondary p-6"
               >
-                <AlertDescription>{message}</AlertDescription>
-              </Alert>
-            )}
-
-            <Table id="book-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Ma</TableHead>
-                  <TableHead>Ten sach</TableHead>
-                  <TableHead>Tac gia</TableHead>
-                  <TableHead className="text-right">Con lai</TableHead>
-                  <TableHead>Trang thai</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {books.map((b) => (
-                  <TableRow key={b.bookId} id={`book-row-${b.bookId}`}>
-                    <TableCell className="font-mono">{b.bookId}</TableCell>
-                    <TableCell className="font-medium">{b.title}</TableCell>
-                    <TableCell className="text-muted-foreground">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 className="display-tight text-lg font-semibold leading-snug">
+                      {b.title}
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
                       {b.author}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {b.availableCopies}
-                    </TableCell>
-                    <TableCell>
-                      {b.reserved && <Badge variant="outline">Da dat truoc</Badge>}
-                      {b.availableCopies === 0 && (
-                        <Badge variant="destructive">Het ban</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        id={`btn-borrow-${b.bookId}`}
-                        disabled={busyId === b.bookId}
-                        onClick={() => onBorrow(b.bookId)}
-                      >
-                        Muon
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                    </p>
+                  </div>
+
+                  <code className="shrink-0 rounded-full bg-background px-2.5 py-1 text-xs text-muted-foreground">
+                    {b.bookId}
+                  </code>
+                </div>
+
+                <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
+                  {soldOut ? (
+                    <span className="rounded-full bg-destructive/10 px-2.5 py-1 font-medium text-destructive">
+                      Het ban
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-background px-2.5 py-1 text-muted-foreground">
+                      Con {b.availableCopies} ban
+                    </span>
+                  )}
+
+                  {b.reserved && (
+                    <span className="rounded-full bg-background px-2.5 py-1 text-muted-foreground">
+                      Da co nguoi dat
+                    </span>
+                  )}
+                </div>
+
+                <Button
+                  id={`btn-borrow-${b.bookId}`}
+                  disabled={busyId === b.bookId}
+                  onClick={() => onBorrow(b.bookId)}
+                  className="mt-6 h-11 w-full rounded-full font-medium sm:w-auto sm:self-start sm:px-7"
+                >
+                  Muon
+                </Button>
+              </article>
+            );
+          })}
+        </div>
       </main>
     </div>
   );

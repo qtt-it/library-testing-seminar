@@ -10,6 +10,11 @@ import com.hoasen.library.repository.jpa.BookJpaRepository;
 import com.hoasen.library.repository.jpa.LoanJpaRepository;
 import com.hoasen.library.repository.jpa.MemberJpaRepository;
 import com.hoasen.library.service.LoanService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.transaction.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +31,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/loans")
+@Tag(name = "Phieu muon", description = "Muon sach, gia han, xem phieu dang muon")
 public class LoanController {
 
     private final LoanService loanService;
@@ -44,8 +50,14 @@ public class LoanController {
     }
 
     /** Danh sach phieu muon cua mot thanh vien. */
+    @Operation(
+            summary = "Phieu dang muon cua mot thanh vien",
+            description = "Tra ve danh sach rong neu thanh vien khong ton tai, "
+                    + "chu khong bao loi.")
     @GetMapping
-    public List<LoanResponse> byMember(@RequestParam String memberId) {
+    public List<LoanResponse> byMember(
+            @Parameter(description = "Ma thanh vien, vi du SV002", example = "SV002")
+            @RequestParam String memberId) {
 
         List<LoanResponse> out = new ArrayList<>();
 
@@ -59,9 +71,24 @@ public class LoanController {
     }
 
     /** BR-06, BR-07. Hoi xem co muon duoc khong, khong ghi gi xuong CSDL. */
+    @Operation(
+            summary = "Kiem tra co muon duoc khong",
+            description = """
+                    Ap dung BR-06 va BR-07. Khong ghi gi xuong CSDL, nen goi
+                    bao nhieu lan cung duoc.
+
+                    Thu tu kiem: tai khoan bi khoa, sach con ban, no phi,
+                    roi moi den han muc. Dung o dieu kien nao thi bao ly do
+                    cua dieu kien do.
+                    """)
+    @ApiResponses(@ApiResponse(responseCode = "200",
+            description = "ok=true neu muon duoc, nguoc lai reason noi ro vi sao"))
     @GetMapping("/can-borrow")
-    public ActionResult canBorrow(@RequestParam String bookId,
-                                  @RequestParam String memberId) {
+    public ActionResult canBorrow(
+            @Parameter(description = "Ma sach", example = "B001")
+            @RequestParam String bookId,
+            @Parameter(description = "Ma thanh vien", example = "SV001")
+            @RequestParam String memberId) {
 
         Member member = members.findById(memberId).orElse(null);
         if (member == null) {
@@ -77,6 +104,16 @@ public class LoanController {
     }
 
     /** Muon sach. */
+    @Operation(
+            summary = "Muon mot quyen sach",
+            description = "Tao phieu muon 14 ngay, tru mot ban khoi kho va "
+                    + "tang so sach dang muon cua thanh vien. Ca ba buoc nam "
+                    + "trong mot giao dich.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Muon duoc"),
+            @ApiResponse(responseCode = "400", description = "Mot quy tac nghiep vu chan lai"),
+            @ApiResponse(responseCode = "404", description = "Khong co thanh vien nay")
+    })
     @PostMapping("/borrow")
     @Transactional
     public ResponseEntity<ActionResult> borrow(@RequestParam String bookId,
@@ -109,6 +146,19 @@ public class LoanController {
     }
 
     /** BR-08, BR-09, BR-10. Gia han them mot tuan. */
+    @Operation(
+            summary = "Gia han them mot tuan",
+            description = """
+                    Ap dung BR-08, BR-09 va BR-10.
+
+                    Phieu da qua han se bi chuyen sang trang thai OVERDUE va
+                    luu lai, ngay ca khi lan gia han nay bi tu choi.
+                    """)
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Gia han duoc, han tra lui them 7 ngay"),
+            @ApiResponse(responseCode = "400", description = "Het luot, sach co nguoi dat, hoac da qua han"),
+            @ApiResponse(responseCode = "404", description = "Khong co phieu nay")
+    })
     @PostMapping("/{loanId}/renew")
     @Transactional
     public ResponseEntity<ActionResult> renew(@PathVariable String loanId) {

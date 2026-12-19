@@ -16,3 +16,6 @@ nbproject/
 
 # He dieu hanh
 .DS_Store
+
+# Cong rieng cua tung may
+.env
