@@ -2,32 +2,32 @@ package com.hoasen.library.model;
 
 public class Member {
 
-    private String maTV;
-    private String hoTen;
-    private LoaiTV loaiTV;
-    private int soSachDangMuon;
-    private double phiChuaTra;
-    private boolean biKhoa;
+    private String memberId;
+    private String fullName;
+    private MemberType type;
+    private int borrowedCount;
+    private double unpaidFee;
+    private boolean locked;
 
-    public Member(String maTV, String hoTen, LoaiTV loaiTV) {
-        this.maTV = maTV;
-        this.hoTen = hoTen;
-        this.loaiTV = loaiTV;
-        this.soSachDangMuon = 0;
-        this.phiChuaTra = 0;
-        this.biKhoa = false;
+    public Member(String memberId, String fullName, MemberType type) {
+        this.memberId = memberId;
+        this.fullName = fullName;
+        this.type = type;
+        this.borrowedCount = 0;
+        this.unpaidFee = 0;
+        this.locked = false;
     }
 
-    public String getMaTV() { return maTV; }
-    public String getHoTen() { return hoTen; }
-    public LoaiTV getLoaiTV() { return loaiTV; }
+    public String getMemberId() { return memberId; }
+    public String getFullName() { return fullName; }
+    public MemberType getType() { return type; }
 
-    public int getSoSachDangMuon() { return soSachDangMuon; }
-    public void setSoSachDangMuon(int n) { this.soSachDangMuon = n; }
+    public int getBorrowedCount() { return borrowedCount; }
+    public void setBorrowedCount(int n) { this.borrowedCount = n; }
 
-    public double getPhiChuaTra() { return phiChuaTra; }
-    public void setPhiChuaTra(double p) { this.phiChuaTra = p; }
+    public double getUnpaidFee() { return unpaidFee; }
+    public void setUnpaidFee(double fee) { this.unpaidFee = fee; }
 
-    public boolean isBiKhoa() { return biKhoa; }
-    public void setBiKhoa(boolean b) { this.biKhoa = b; }
+    public boolean isLocked() { return locked; }
+    public void setLocked(boolean locked) { this.locked = locked; }
 }

@@ -1,61 +1,61 @@
 package com.hoasen.library.service;
 
-import com.hoasen.library.model.LoaiTV;
 import com.hoasen.library.model.Member;
+import com.hoasen.library.model.MemberType;
 
 /**
- * Tinh phi tre han.
- * Quy tac QT-01 den QT-05 trong tai lieu nghiep vu.
+ * Late fee calculation.
+ * Business rules BR-01 to BR-05.
  */
 public class FeeCalculator {
 
-    // QT-01: 1-7 ngay thi 5k/ngay
-    public static final double PHI_NGAY_DAU = 5000;
+    // BR-01: first week costs 5k per day
+    public static final double RATE_FIRST_WEEK = 5000;
 
-    // QT-02: tu ngay thu 8 tro di 10k/ngay
-    public static final double PHI_NGAY_SAU = 10000;
+    // BR-02: from day 8 the rate goes up to 10k
+    public static final double RATE_AFTER_WEEK = 10000;
 
-    public static final int NGUONG_BAC_1 = 7;
-    public static final int NGUONG_MAT_SACH = 30;
+    public static final int FIRST_TIER_DAYS = 7;
+    public static final int LOST_BOOK_DAYS = 30;
 
-    // QT-03
-    public static final double PHI_MAT_SACH = 200000;
+    // BR-03
+    public static final double LOST_BOOK_FEE = 200000;
 
-    // QT-05
-    public static final double TRAN_PHI = 150000;
+    // BR-05
+    public static final double FEE_CAP = 150000;
 
-    public double tinhPhiTre(int soNgayTre, Member tv) {
+    public double calculateLateFee(int daysLate, Member member) {
 
-        // tra dung han hoac tra som
-        if (soNgayTre <= 0) {
+        // returned on time or early
+        if (daysLate <= 0) {
             return 0;
         }
 
-        // qua 30 ngay coi nhu mat sach, phat cung 200k
-        // cai nay khong ap tran vi la tien den sach
-        if (soNgayTre > NGUONG_MAT_SACH) {
-            return PHI_MAT_SACH;
+        // over 30 days the book counts as lost, flat 200k
+        // no cap here, this is compensation not a fine
+        if (daysLate > LOST_BOOK_DAYS) {
+            return LOST_BOOK_FEE;
         }
 
-        double phi;
+        double fee;
 
-        if (soNgayTre <= NGUONG_BAC_1) {
-            phi = soNgayTre * PHI_NGAY_DAU;
+        if (daysLate <= FIRST_TIER_DAYS) {
+            fee = daysLate * RATE_FIRST_WEEK;
         } else {
-            // 7 ngay dau tinh gia thap, con lai tinh gia cao
-            phi = NGUONG_BAC_1 * PHI_NGAY_DAU;
-            phi = phi + (soNgayTre - NGUONG_BAC_1) * PHI_NGAY_SAU;
+            // cheap rate for the first week, higher rate after that
+            fee = FIRST_TIER_DAYS * RATE_FIRST_WEEK;
+            fee = fee + (daysLate - FIRST_TIER_DAYS) * RATE_AFTER_WEEK;
         }
 
-        // QT-04: giang vien duoc giam mot nua
-        if (tv != null && tv.getLoaiTV() == LoaiTV.THU_THU) {
-            phi = phi / 2;
+        // BR-04: lecturers pay half
+        if (member != null && member.getType() == MemberType.LIBRARIAN) {
+            fee = fee / 2;
         }
 
-        if (phi > TRAN_PHI) {
-            phi = TRAN_PHI;
+        if (fee > FEE_CAP) {
+            fee = FEE_CAP;
         }
 
-        return phi;
+        return fee;
     }
 }

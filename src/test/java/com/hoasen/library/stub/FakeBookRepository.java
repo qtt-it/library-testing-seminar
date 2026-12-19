@@ -7,27 +7,24 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Stub - thay cho repository that.
- * Khong dung database, giu sach trong Map cho nhanh.
+ * Stub for BookRepository.
+ * No database, books live in a Map so tests stay fast.
  */
 public class FakeBookRepository implements BookRepository {
 
-    private Map<String, Book> kho = new HashMap<>();
+    private Map<String, Book> store = new HashMap<>();
 
-    public FakeBookRepository() {
-    }
-
-    public void them(Book b) {
-        kho.put(b.getMaSach(), b);
+    public void add(Book book) {
+        store.put(book.getBookId(), book);
     }
 
     @Override
-    public Book timTheoMa(String maSach) {
-        return kho.get(maSach);
+    public Book findById(String bookId) {
+        return store.get(bookId);
     }
 
     @Override
-    public void luu(Book b) {
-        kho.put(b.getMaSach(), b);
+    public void save(Book book) {
+        store.put(book.getBookId(), book);
     }
 }

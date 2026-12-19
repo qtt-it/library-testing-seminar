@@ -2,10 +2,10 @@ package com.hoasen.library.repository;
 
 import com.hoasen.library.model.Book;
 
-// de interface de luc test cam stub vao
+// kept as an interface so tests can plug in a stub
 public interface BookRepository {
 
-    Book timTheoMa(String maSach);
+    Book findById(String bookId);
 
-    void luu(Book b);
+    void save(Book book);
 }

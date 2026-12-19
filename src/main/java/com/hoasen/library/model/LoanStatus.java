@@ -1,6 +1,6 @@
 package com.hoasen.library.model;
 
-public enum TrangThaiPhieu {
+public enum LoanStatus {
     BORROWED,
     OVERDUE,
     RETURNED,

@@ -2,38 +2,38 @@ package com.hoasen.library.model;
 
 import java.time.LocalDate;
 
-// phieu muon sach
 public class Loan {
 
-    private String maPhieu;
-    private String maSach;
-    private String maTV;
-    private LocalDate ngayMuon;
-    private LocalDate ngayPhaiTra;
-    private int soLanGiaHan;
-    private TrangThaiPhieu trangThai;
+    private String loanId;
+    private String bookId;
+    private String memberId;
+    private LocalDate borrowDate;
+    private LocalDate dueDate;
+    private int renewCount;
+    private LoanStatus status;
 
-    public Loan(String maPhieu, String maSach, String maTV, LocalDate ngayMuon, LocalDate ngayPhaiTra) {
-        this.maPhieu = maPhieu;
-        this.maSach = maSach;
-        this.maTV = maTV;
-        this.ngayMuon = ngayMuon;
-        this.ngayPhaiTra = ngayPhaiTra;
-        this.soLanGiaHan = 0;
-        this.trangThai = TrangThaiPhieu.BORROWED;
+    public Loan(String loanId, String bookId, String memberId,
+                LocalDate borrowDate, LocalDate dueDate) {
+        this.loanId = loanId;
+        this.bookId = bookId;
+        this.memberId = memberId;
+        this.borrowDate = borrowDate;
+        this.dueDate = dueDate;
+        this.renewCount = 0;
+        this.status = LoanStatus.BORROWED;
     }
 
-    public String getMaPhieu() { return maPhieu; }
-    public String getMaSach() { return maSach; }
-    public String getMaTV() { return maTV; }
-    public LocalDate getNgayMuon() { return ngayMuon; }
+    public String getLoanId() { return loanId; }
+    public String getBookId() { return bookId; }
+    public String getMemberId() { return memberId; }
+    public LocalDate getBorrowDate() { return borrowDate; }
 
-    public LocalDate getNgayPhaiTra() { return ngayPhaiTra; }
-    public void setNgayPhaiTra(LocalDate d) { this.ngayPhaiTra = d; }
+    public LocalDate getDueDate() { return dueDate; }
+    public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
 
-    public int getSoLanGiaHan() { return soLanGiaHan; }
-    public void setSoLanGiaHan(int n) { this.soLanGiaHan = n; }
+    public int getRenewCount() { return renewCount; }
+    public void setRenewCount(int n) { this.renewCount = n; }
 
-    public TrangThaiPhieu getTrangThai() { return trangThai; }
-    public void setTrangThai(TrangThaiPhieu t) { this.trangThai = t; }
+    public LoanStatus getStatus() { return status; }
+    public void setStatus(LoanStatus status) { this.status = status; }
 }

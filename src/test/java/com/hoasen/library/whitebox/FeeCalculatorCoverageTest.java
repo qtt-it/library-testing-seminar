@@ -1,7 +1,7 @@
 package com.hoasen.library.whitebox;
 
-import com.hoasen.library.model.LoaiTV;
 import com.hoasen.library.model.Member;
+import com.hoasen.library.model.MemberType;
 import com.hoasen.library.service.FeeCalculator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -9,43 +9,43 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Test hop trang cho tinhPhiTre().
- * Thiet ke theo bieu do luong dieu khien, muc tieu statement coverage.
+ * White box tests for calculateLateFee().
+ * Cases derived from the control flow graph, aiming at statement coverage.
  */
 public class FeeCalculatorCoverageTest {
 
-    private FeeCalculator calc;
-    private Member sv;
+    private FeeCalculator calculator;
+    private Member student;
 
     @BeforeEach
     void setUp() {
-        calc = new FeeCalculator();
-        sv = new Member("SV001", "Nguyen Van A", LoaiTV.SINH_VIEN);
+        calculator = new FeeCalculator();
+        student = new Member("SV001", "Nguyen Van A", MemberType.STUDENT);
     }
 
-    // WB-01: nut 2 nhanh dung -> return 0
+    // WB-01: node 2 true branch
     @Test
-    void traDungHanThiKhongMatPhi() {
-        assertEquals(0, calc.tinhPhiTre(0, sv));
+    void returnedOnTimeCostsNothing() {
+        assertEquals(0, calculator.calculateLateFee(0, student));
     }
 
-    // WB-02: nut 4 nhanh dung -> mat sach
+    // WB-02: node 4 true branch
     @Test
-    void treQua30NgayThiTinhMatSach() {
-        assertEquals(200000, calc.tinhPhiTre(40, sv));
+    void overThirtyDaysCountsAsLostBook() {
+        assertEquals(200000, calculator.calculateLateFee(40, student));
     }
 
-    // WB-03: nut 6 nhanh dung -> bac 1
+    // WB-03: node 6 true branch
     @Test
-    void treTrongTuanDauTinhNamNghinMotNgay() {
-        // 5 ngay x 5000
-        assertEquals(25000, calc.tinhPhiTre(5, sv));
+    void firstWeekChargesFiveThousandPerDay() {
+        // 5 days x 5000
+        assertEquals(25000, calculator.calculateLateFee(5, student));
     }
 
-    // WB-04: nut 6 nhanh sai -> bac 2
+    // WB-04: node 6 false branch
     @Test
-    void treQuaMotTuanThiNgaySauTinhGiaCao() {
-        // 7 x 5000 + 8 x 10000 = 115000
-        assertEquals(115000, calc.tinhPhiTre(15, sv));
+    void afterFirstWeekChargesHigherRate() {
+        // 7 x 5000 + 8 x 10000
+        assertEquals(115000, calculator.calculateLateFee(15, student));
     }
 }
