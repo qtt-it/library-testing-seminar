@@ -1,6 +1,18 @@
+# Java
 target/
 *.class
+
+# Node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# IDE
 .idea/
+.vscode/
 nbproject/
-nbactions.xml
+
+# He dieu hanh
 .DS_Store
