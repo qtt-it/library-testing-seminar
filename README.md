@@ -63,7 +63,7 @@ library-testing/
 └── src/
     ├── main/java/com/hoasen/library/
     │   ├── model/         Book, Member, Loan - du lieu
-    │   ├── service/       FeeCalculator - logic nghiep vu
+    │   ├── service/       FeeCalculator, LoanService - logic nghiep vu
     │   └── repository/    BookRepository (interface) - cho cam stub
     └── test/java/com/hoasen/library/
         ├── whitebox/      test thiet ke theo nhanh trong ma
@@ -143,6 +143,6 @@ commit va ten test viet tieng Anh theo quy uoc Java.
 | Test hop trang WB-01..WB-04 | Xong, 4/4 xanh |
 | **Branch coverage** | **75% - con 3 nhanh chua phu** |
 | CI GitHub Actions | Xong, chay 26 giay |
-| `canBorrow()`, `renewLoan()` | Chua lam |
+| `canBorrow()`, `renewLoan()` | Xong, chua co test |
 | Test hop den | Chua lam |
 | Bug SEM-12 | Chua mo phieu |
