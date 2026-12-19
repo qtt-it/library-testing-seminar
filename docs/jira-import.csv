@@ -1,0 +1,12 @@
+Summary,Issue Type,Description,Priority,Labels
+Kiểm thử hệ thống mượn sách thư viện,Epic,"Seminar môn Kiểm thử phần mềm, đề tài 17. Kiểm thử đơn vị hộp trắng cho ba hàm nghiệp vụ chính, đo độ bao phủ bằng JaCoCo.",High,seminar
+Tính phí trễ hạn,Story,"Hàm calculateLateFee tính phí khi trả sách trễ. Bậc thang theo số ngày, có giảm giá cho giảng viên và trần phí. Quy tắc BR-01 đến BR-05.",High,fee
+Kiểm tra điều kiện mượn sách,Story,"Hàm canBorrow kiểm tra thành viên có được mượn không: còn sách, chưa quá giới hạn, không nợ phí, không bị khoá. Quy tắc BR-06, BR-07.",Medium,borrow
+Gia hạn phiếu mượn,Story,"Hàm renewLoan cho gia hạn tối đa 2 lần, không gia hạn khi sách có người đặt chỗ hoặc phiếu đã quá hạn. Quy tắc BR-08 đến BR-10.",Medium,renew
+Viết test hộp trắng cho hàm tính phí trễ,Task,"Thiết kế test theo biểu đồ luồng điều khiển. Đếm số ca tối thiểu cho statement coverage rồi branch coverage. Đo bằng JaCoCo, đính kèm báo cáo trước và sau.",High,white-box
+Viết test giá trị biên cho hàm tính phí trễ,Task,"Các mốc 0, 1, 7, 8, 30, 31 ngày và một ca âm. Dùng ParameterizedTest để chạy cả bảng trong một hàm test.",Medium,black-box
+Viết bảng quyết định cho điều kiện mượn,Task,"Lập bảng quyết định với 4 điều kiện, rút ra các luật, mỗi luật một test case.",Medium,black-box
+Viết test chuyển trạng thái cho phiếu mượn,Task,"Vẽ máy trạng thái BORROWED, OVERDUE, RETURNED, LOST. Test cả chuyển hợp lệ và chuyển bị cấm.",Medium,black-box
+Viết stub và driver cho BookRepository,Task,"Tự viết stub thay repository thật thay vì dùng thư viện mock, để minh hoạ rõ cơ chế theo Bài 8.",Medium,unit-test
+Cấu hình CI chạy test và đo bao phủ,Task,"GitHub Actions chạy mvn test mỗi lần đẩy mã, lưu báo cáo JaCoCo làm artifact.",Medium,ci
+Phí trễ không giảm 50% cho giảng viên,Bug,"Xem mô tả chi tiết trong docs/SEM-12-bug.md. Phát hiện qua báo cáo JaCoCo: dòng 52 chưa có test nào đi qua.",High,white-box
