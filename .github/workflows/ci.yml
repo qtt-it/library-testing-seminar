@@ -13,13 +13,22 @@ name: CI
 # integration lane would otherwise turn the unit lane red for a reason that has
 # nothing to do with any test.
 #
-# No `paths` filter. A filter that skips the workflow on documentation-only
-# changes leaves required checks absent rather than passing, which blocks the
-# pull request with nothing in the UI to explain why.
+# Impact detection. The `changes` job decides which areas a push touched and
+# every other lane is gated on its output, so a Java-only change does not
+# rebuild Next.js and a docs-only change runs nothing but still reports.
+#
+# Gating lives on the JOB (`if:`), not in a top-level `paths` filter. A paths
+# filter leaves required checks ABSENT rather than passing, which blocks the
+# pull request with nothing in the UI to explain why. A skipped job, by
+# contrast, counts as satisfied.
+#
+# The frontend work is three jobs rather than one so lint, types and tests
+# report separately and run at the same time: a lint error should not hide a
+# failing test behind it.
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
   workflow_dispatch:
 
@@ -39,10 +48,93 @@ env:
 jobs:
 
   # ---------------------------------------------------------------------------
+  # Which areas did this push touch?
+  #
+  # On a pull request the base is the merge target. On a push it is the
+  # previous commit; a branch's first push reports an all-zero SHA and a
+  # force-push can name a commit that is gone, so the fallback runs everything
+  # rather than guessing wrong and skipping a lane that mattered.
+  changes:
+    name: Detect impacted areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      e2e: ${{ steps.filter.outputs.e2e }}
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          # Diffing against the base needs its commit, so no shallow clone.
+          fetch-depth: 0
+
+      - name: Compare against the base commit
+        id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          else
+            base="${{ github.event.before }}"
+          fi
+
+          if [ -z "$base" ] \
+            || [ "$base" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "No usable base commit; running every lane."
+            {
+              echo "backend=true"
+              echo "frontend=true"
+              echo "e2e=true"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          files=$(git diff --name-only "$base" HEAD)
+          echo "Changed files:"
+          echo "$files" | while IFS= read -r f; do echo "  $f"; done
+
+          match() { echo "$files" | grep -qE "$1"; }
+
+          # The workflow itself and the compose file the e2e lane boots both
+          # invalidate any assumption about what is safe to skip.
+          if match '^\.github/workflows/|^docker-compose\.yml$'; then
+            backend=true; frontend=true; e2e=true
+          else
+            backend=false; frontend=false; e2e=false
+            match '^backend/'  && backend=true
+            match '^frontend/' && frontend=true
+            # Selenium drives the frontend against the backend, so either
+            # side moving can break a browser flow.
+            if [ "$backend" = true ] || [ "$frontend" = true ]; then
+              e2e=true
+            fi
+          fi
+
+          {
+            echo "backend=$backend"
+            echo "frontend=$frontend"
+            echo "e2e=$e2e"
+          } | tee -a "$GITHUB_OUTPUT"
+
+          {
+            echo "## Impacted areas"
+            echo
+            echo "| Area | Runs |"
+            echo "|---|---|"
+            echo "| Backend | $backend |"
+            echo "| Frontend | $frontend |"
+            echo "| Browser flows | $e2e |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
   unit:
     name: Unit tests and coverage
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
 
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
@@ -116,6 +208,8 @@ jobs:
     name: Integration tests (Postgres)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
 
     # A service container rather than docker compose. These tests need the
     # database and nothing else, and a service container is torn down by the
@@ -160,10 +254,15 @@ jobs:
         run: mvn -B spotless:check test -Pintegration -DfailIfNoTests=false
 
   # ---------------------------------------------------------------------------
-  frontend:
-    name: Frontend quality and build
+  # Three frontend jobs, not one. They share no state, so running them in
+  # parallel costs nothing and each reports under its own name: a lint error
+  # no longer hides a failing test behind it in the checks list.
+  frontend-static:
+    name: Frontend lint, types and format
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
 
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
@@ -186,20 +285,64 @@ jobs:
         working-directory: frontend
         run: npm run format:check
 
+      # Lint and types both run even when the first fails, so one push shows
+      # every problem instead of one per round trip.
       - name: Lint
+        if: '!cancelled()'
         working-directory: frontend
         run: npm run lint
 
       - name: Type check
+        if: '!cancelled()'
         working-directory: frontend
         run: npm run typecheck
+
+  frontend-test:
+    name: Frontend unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
 
       - name: Unit and component tests
         working-directory: frontend
         run: npm test
 
-      # `next build` runs tsc, so a type error fails here rather than at run
-      # time in front of the e2e lane.
+  frontend-build:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      # `next build` runs tsc as well, so this lane would catch a type error
+      # on its own; frontend-static reports it faster and more clearly.
       - name: Build
         working-directory: frontend
         run: npm run build
@@ -210,10 +353,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
-    # Gated on the other three. Starting six containers to discover that the
-    # frontend does not compile wastes four minutes and reports the failure
-    # under the wrong name.
-    needs: [unit, integration, frontend]
+    # Gated on every cheaper lane. Starting six containers to discover that
+    # the frontend does not compile wastes four minutes and reports the
+    # failure under the wrong name.
+    #
+    # `always() &&` is required: without it a SKIPPED dependency (a
+    # frontend-only change skips the backend lanes) would skip this job too,
+    # and the browser flows are exactly what a frontend change needs checked.
+    # The explicit result test keeps a real failure from being treated as a
+    # reason to carry on.
+    needs: [changes, unit, integration, frontend-static, frontend-test, frontend-build]
+    if: >-
+      always()
+      && needs.changes.outputs.e2e == 'true'
+      && needs.unit.result != 'failure'
+      && needs.integration.result != 'failure'
+      && needs['frontend-static'].result != 'failure'
+      && needs['frontend-test'].result != 'failure'
+      && needs['frontend-build'].result != 'failure'
 
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
