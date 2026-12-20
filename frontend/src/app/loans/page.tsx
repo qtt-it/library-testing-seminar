@@ -858,6 +858,7 @@ export default function LoansPage() {
                   {t("loans.renewCancel")}
                 </Button>
                 <Button
+                  id="btn-renew-confirm"
                   onClick={() =>
                     void onRenew(
                       renewTarget.loanId,

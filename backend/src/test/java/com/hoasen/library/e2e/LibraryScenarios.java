@@ -126,7 +126,11 @@ abstract class LibraryScenarios extends GridTestBase {
     driver.findElement(By.id("nav-loans")).click();
     waitFor("loan-table");
 
+    // The renew button only opens a confirmation dialog; the request goes out
+    // when that dialog is confirmed. Asserting straight after the first click
+    // waited for an error the page had no reason to show yet.
     driver.findElement(By.id("btn-renew-L003")).click();
+    waitFor("btn-renew-confirm").click();
 
     assertTrue(textOf("loan-error").contains("Có người đặt trước"));
   }
