@@ -504,15 +504,73 @@ jobs:
       # The `e2e` profile switches Failsafe on; without it `verify` runs the
       # unit tests again and no Selenium test at all.
       #
-      # `-Dsurefire.skip=true`, NOT `-DskipTests`. The latter is read by
-      # Failsafe as well and would skip the very tests this lane exists to run,
-      # leaving a green job that proved nothing.
+      # `-Dskip.surefire.tests` is the property Surefire actually reads;
+      # `-Dsurefire.skip` is not one and was silently ignored, so the unit
+      # tests ran here too and their deliberate BR-04 failures stopped the
+      # build before a single browser opened.
+      #
+      # NOT `-DskipTests`: Failsafe reads that one as well and would skip the
+      # very tests this lane exists to run, leaving a green job that proved
+      # nothing.
+      #
+      # `-Dmaven.test.failure.ignore` for the same reason as the other lanes:
+      # one Selenium scenario per browser asserts BR-04 and is red by design.
+      # The next step sorts the expected failures from real ones.
       - name: Run Selenium tests
         working-directory: backend
         env:
           GRID_URL: http://localhost:4444
           BASE_URL: http://frontend:3000
-        run: mvn -B verify -Pe2e -Dsurefire.skip=true
+        run: >-
+          mvn -B verify -Pe2e
+          -Dskip.surefire.tests=true
+          -Dmaven.test.failure.ignore=true
+
+      # Failsafe writes to failsafe-reports, not surefire-reports. The same
+      # scenario runs once per browser, so the allow-list is by test name.
+      - name: Check browser failures are only the known BR-04 bug
+        working-directory: backend
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+
+          EXPECTED = {"lecturerIsQuotedHalf"}
+
+          failed = set()
+          total = 0
+          for path in glob.glob("target/failsafe-reports/*.xml"):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  total += 1
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      failed.add(case.get("name").split("(")[0])
+
+          if total == 0:
+              print("No Selenium results at all: the lane proved nothing.",
+                    file=sys.stderr)
+              sys.exit(1)
+
+          print(f"{total} browser scenarios ran across Chrome and Firefox.")
+
+          unexpected = failed - EXPECTED
+          missing = EXPECTED - failed
+
+          for name in sorted(failed & EXPECTED):
+              print(f"expected red (BR-04 demo): {name}")
+
+          if unexpected:
+              print("\nUNEXPECTED browser failures:", file=sys.stderr)
+              for name in sorted(unexpected):
+                  print(f"  {name}", file=sys.stderr)
+              sys.exit(1)
+
+          if missing:
+              print("\nExpected to fail but passed:", file=sys.stderr)
+              for name in sorted(missing):
+                  print(f"  {name}", file=sys.stderr)
+              sys.exit(1)
+
+          print("\nOnly the known BR-04 failure. No regression.")
+          PY
 
       # Container logs are the only way to tell a product bug from a container
       # that never started, and they are gone once the runner is reclaimed.
