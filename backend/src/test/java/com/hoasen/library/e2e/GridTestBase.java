@@ -83,13 +83,14 @@ abstract class GridTestBase {
   /**
    * Blocks until no toast is on screen.
    *
-   * <p>Toasts dismiss themselves after a few seconds. Clicking through one is not an option:
-   * the click would land on the toast. Polling for their absence keeps the tests honest about
-   * what they are really waiting for.
+   * <p>Toasts dismiss themselves after a few seconds. Clicking through one is not an option: the
+   * click would land on the toast. Polling for their absence keeps the tests honest about what they
+   * are really waiting for.
    */
   protected void waitForToastsToClear() {
     new WebDriverWait(driver, Duration.ofSeconds(15))
-        .until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector("[data-sonner-toast]")));
+        .until(
+            ExpectedConditions.invisibilityOfElementLocated(By.cssSelector("[data-sonner-toast]")));
   }
 
   protected WebElement waitFor(String id) {
