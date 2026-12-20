@@ -23,9 +23,19 @@
     <java.version>17</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <selenium.version>4.27.0</selenium.version>
+    <allure.version>2.29.1</allure.version>
   </properties>
 
   <dependencies>
+
+    <!-- Allure: moi test ghi ra mot file ket qua trong target/allure-results.
+         Bao cao HTML duoc dung tu nhung file do. -->
+    <dependency>
+      <groupId>io.qameta.allure</groupId>
+      <artifactId>allure-junit5</artifactId>
+      <version>${allure.version}</version>
+      <scope>test</scope>
+    </dependency>
 
     <!-- REST API -->
     <dependency>
@@ -142,6 +152,9 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
+          <systemPropertyVariables>
+            <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+          </systemPropertyVariables>
           <excludes>
             <exclude>**/e2e/**</exclude>
             <exclude>**/*IntegrationTest.java</exclude>
@@ -180,6 +193,22 @@
         </executions>
       </plugin>
 
+      <!-- Allure: gom target/allure-results thanh bao cao HTML.
+           Chay bang: mvn allure:report -->
+      <plugin>
+        <groupId>io.qameta.allure</groupId>
+        <artifactId>allure-maven</artifactId>
+        <version>2.15.2</version>
+        <configuration>
+          <!-- Phien ban cua bo dung bao cao. Khong dung ${allure.version}
+               o day: allure-commandline khong phat hanh ban 2.29.1, chi co
+               2.29.0. Thu vien ghi ket qua va bo dung bao cao la hai
+               artifact khac nhau nen so phien ban khong buoc phai trung. -->
+          <reportVersion>2.29.0</reportVersion>
+          <resultsDirectory>${project.build.directory}/allure-results</resultsDirectory>
+        </configuration>
+      </plugin>
+
     </plugins>
   </build>
 
@@ -215,6 +244,9 @@
             <artifactId>maven-failsafe-plugin</artifactId>
             <configuration>
               <skipITs>false</skipITs>
+              <systemPropertyVariables>
+                <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
+              </systemPropertyVariables>
               <includes>
                 <include>**/e2e/*IT.java</include>
               </includes>

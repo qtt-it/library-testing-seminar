@@ -24,3 +24,7 @@ nbproject/
 
 # Bien moi truong rieng tung may
 .env.local
+
+# Allure
+allure-results/
+.allure/
