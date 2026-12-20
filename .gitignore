@@ -8,6 +8,8 @@ node_modules/
 out/
 *.tsbuildinfo
 next-env.d.ts
+playwright-report/
+test-results/
 
 # IDE
 .idea/
@@ -19,3 +21,6 @@ nbproject/
 
 # Cong rieng cua tung may
 .env
+
+# Bien moi truong rieng tung may
+.env.local

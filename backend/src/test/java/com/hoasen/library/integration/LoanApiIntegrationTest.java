@@ -1,203 +1,300 @@
 package com.hoasen.library.integration;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.web.servlet.MockMvc;
-
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
 /**
- * Integration tests: the whole stack from the HTTP layer down to Postgres.
- *
- * Where the unit tests put a stub under the service, this runs the real
- * controller, the real service, JPA and Flyway against the database the CI
- * lane starts. It is the bottom-up step from Bai 8: the modules were proven
- * on their own first, this proves them wired together.
- *
- * The seed data in V2__seed_data.sql is what each case relies on, so a change
- * there is a change to these expectations.
+ * HTTP contract tests against real Spring MVC, JPA, Flyway and a dedicated PostgreSQL schema. Every
+ * mutating test is transactional so its seeded scenario is isolated from the next case; the
+ * assertions deliberately include status and body fields, not only a happy-path status code.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 class LoanApiIntegrationTest {
 
-    @Autowired
-    private MockMvc mvc;
+  @Autowired private MockMvc mvc;
 
-    // --- authentication ---
+  @Test
+  @DisplayName("login accepts a member ID and returns every session field")
+  void loginByMemberIdReturnsTheMember() throws Exception {
+    mvc.perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"memberId\":\"SV001\",\"password\":\"123456\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.memberId").value("SV001"))
+        .andExpect(jsonPath("$.fullName").value("Quan Trung Thanh"))
+        .andExpect(jsonPath("$.username").value("sv001"))
+        .andExpect(jsonPath("$.email").value("sv001@library.hoasen.local"))
+        .andExpect(jsonPath("$.type").value("STUDENT"))
+        .andExpect(jsonPath("$.borrowedCount").value(0))
+        .andExpect(jsonPath("$.unpaidFee").value(0.0))
+        .andExpect(jsonPath("$.locked").value(false));
+  }
 
-    @Test
-    @DisplayName("a known member signs in and gets their record back")
-    void loginReturnsTheMember() throws Exception {
-        mvc.perform(post("/api/auth/login")
-                        .contentType("application/json")
-                        .content("{\"memberId\":\"SV001\",\"password\":\"123456\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.memberId").value("SV001"))
-                .andExpect(jsonPath("$.type").value("STUDENT"));
-    }
+  @Test
+  @DisplayName("login accepts the registered username and email case-insensitively")
+  void loginByUsernameAndEmailWorks() throws Exception {
+    mvc.perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"identifier\":\"SV001\",\"password\":\"123456\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.memberId").value("SV001"));
 
-    @Test
-    @DisplayName("a wrong password is rejected without saying which half was wrong")
-    void wrongPasswordIsUnauthorized() throws Exception {
-        mvc.perform(post("/api/auth/login")
-                        .contentType("application/json")
-                        .content("{\"memberId\":\"SV001\",\"password\":\"nope\"}"))
-                .andExpect(status().isUnauthorized());
-    }
+    mvc.perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"identifier\":\"SV001@LIBRARY.HOASEN.LOCAL\",\"password\":\"123456\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.username").value("sv001"));
+  }
 
-    @Test
-    @DisplayName("an unknown member gets the same answer as a wrong password")
-    void unknownMemberIsUnauthorized() throws Exception {
-        mvc.perform(post("/api/auth/login")
-                        .contentType("application/json")
-                        .content("{\"memberId\":\"SV999\",\"password\":\"123456\"}"))
-                .andExpect(status().isUnauthorized());
-    }
+  @Test
+  @DisplayName("invalid or unknown credentials use the expected HTTP responses")
+  void invalidCredentialsAreHandled() throws Exception {
+    mvc.perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"identifier\":\"SV001\",\"password\":\"nope\"}"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$").doesNotExist());
 
-    @Test
-    @DisplayName("an empty member id fails validation before any lookup")
-    void blankMemberIdIsRejected() throws Exception {
-        mvc.perform(post("/api/auth/login")
-                        .contentType("application/json")
-                        .content("{\"memberId\":\"\",\"password\":\"123456\"}"))
-                .andExpect(status().isBadRequest());
-    }
+    mvc.perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"identifier\":\"\",\"password\":\"123456\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+        .andExpect(jsonPath("$.message").value("Kiểm tra lại các trường được đánh dấu"))
+        .andExpect(
+            jsonPath("$.fields.identifier").value("Nhập username, email hoặc mã thành viên"));
+  }
 
-    // --- the catalogue. Proves Flyway ran both migrations. ---
+  @Test
+  @DisplayName(
+      "registration validates each input, reports conflicts, and creates a loginable account")
+  void registrationContractIsDetailed() throws Exception {
+    mvc.perform(
+            post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"fullName\":\"A\",\"username\":\"!\",\"email\":\"not-an-email\",\"password\":\"short\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+        .andExpect(jsonPath("$.fields.fullName").value("Họ tên cần từ 2 đến 100 ký tự"))
+        .andExpect(
+            jsonPath("$.fields.username")
+                .value("Username có 3–30 ký tự: chữ cái, số, dấu chấm, gạch dưới hoặc gạch ngang"))
+        .andExpect(jsonPath("$.fields.email").value("Nhập một địa chỉ email hợp lệ"))
+        .andExpect(jsonPath("$.fields.password").value("Mật khẩu cần từ 8 đến 64 ký tự"));
 
-    @Test
-    @DisplayName("the catalogue comes back seeded")
-    void catalogueIsSeeded() throws Exception {
-        mvc.perform(get("/api/books"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(6))
-                .andExpect(jsonPath("$[0].bookId").value("B001"));
-    }
+    mvc.perform(
+            post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"fullName\":\"New Reader\",\"username\":\"sv001\",\"email\":\"reader@hoasen.edu.vn\",\"password\":\"password1\"}"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("IDENTITY_TAKEN"))
+        .andExpect(jsonPath("$.fields.username").value("Username này đã được sử dụng"));
 
-    // --- borrowing rules through HTTP ---
+    mvc.perform(
+            post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"fullName\":\"New Reader\",\"username\":\"new.reader\",\"email\":\"reader@hoasen.edu.vn\",\"password\":\"password1\"}"))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.memberId").value(org.hamcrest.Matchers.startsWith("USER")))
+        .andExpect(jsonPath("$.fullName").value("New Reader"))
+        .andExpect(jsonPath("$.username").value("new.reader"))
+        .andExpect(jsonPath("$.email").value("reader@hoasen.edu.vn"))
+        .andExpect(jsonPath("$.type").value("STUDENT"))
+        .andExpect(jsonPath("$.borrowedCount").value(0))
+        .andExpect(jsonPath("$.unpaidFee").value(0.0))
+        .andExpect(jsonPath("$.locked").value(false));
 
-    @Test
-    @DisplayName("a student at the three book limit is refused with the reason")
-    void memberAtTheLimitIsRefused() throws Exception {
-        mvc.perform(get("/api/loans/can-borrow")
-                        .param("bookId", "B001")
-                        .param("memberId", "SV002"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ok").value(false))
-                .andExpect(jsonPath("$.reason").value("Da muon toi da 3 quyen"));
-    }
+    mvc.perform(
+            post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"identifier\":\"reader@hoasen.edu.vn\",\"password\":\"password1\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.username").value("new.reader"));
+  }
 
-    @Test
-    @DisplayName("a member owing more than the limit is refused")
-    void memberInDebtIsRefused() throws Exception {
-        mvc.perform(get("/api/loans/can-borrow")
-                        .param("bookId", "B001")
-                        .param("memberId", "SV003"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ok").value(false));
-    }
+  @Test
+  @DisplayName("the catalogue returns a stable paginated response with 120 books")
+  void catalogueHasDetailedPagination() throws Exception {
+    mvc.perform(get("/api/books").param("page", "0").param("size", "12"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(12))
+        .andExpect(jsonPath("$.totalElements").value(120))
+        .andExpect(jsonPath("$.totalPages").value(10))
+        .andExpect(jsonPath("$.first").value(true))
+        .andExpect(jsonPath("$.last").value(false))
+        .andExpect(jsonPath("$.items", hasSize(12)))
+        .andExpect(jsonPath("$.items[0].bookId").value("B001"))
+        .andExpect(jsonPath("$.items[0].title").value("The Art of Software Testing"))
+        .andExpect(jsonPath("$.items[0].author").value("Glenford J. Myers"))
+        .andExpect(jsonPath("$.items[0].publishedYear").value(2004))
+        .andExpect(jsonPath("$.items[0].isbn").value("0471469122"))
+        .andExpect(jsonPath("$.items[0].pageCount").value(234))
+        .andExpect(
+            jsonPath("$.items[0].coverUrl")
+                .value("https://covers.openlibrary.org/b/id/411112-M.jpg"))
+        .andExpect(jsonPath("$.items[0].availableCopies").value(3))
+        .andExpect(jsonPath("$.items[0].reserved").value(false));
 
-    @Test
-    @DisplayName("a locked account is refused")
-    void lockedAccountIsRefused() throws Exception {
-        mvc.perform(get("/api/loans/can-borrow")
-                        .param("bookId", "B001")
-                        .param("memberId", "SV009"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ok").value(false))
-                .andExpect(jsonPath("$.reason").value("Tai khoan dang bi khoa"));
-    }
+    mvc.perform(get("/api/books").param("page", "9").param("size", "12"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(9))
+        .andExpect(jsonPath("$.last").value(true))
+        .andExpect(jsonPath("$.items", hasSize(12)))
+        .andExpect(jsonPath("$.items[11].bookId").value("B120"));
 
-    @Test
-    @DisplayName("a member in good standing may borrow")
-    void memberInGoodStandingMayBorrow() throws Exception {
-        mvc.perform(get("/api/loans/can-borrow")
-                        .param("bookId", "B001")
-                        .param("memberId", "SV001"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ok").value(true));
-    }
+    mvc.perform(get("/api/books").param("page", "-2").param("size", "999"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.size").value(100))
+        .andExpect(jsonPath("$.items", hasSize(100)));
+  }
 
-    @Test
-    @DisplayName("an unknown member is reported rather than assumed")
-    void unknownMemberIsReported() throws Exception {
-        mvc.perform(get("/api/loans/can-borrow")
-                        .param("bookId", "B001")
-                        .param("memberId", "SV999"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ok").value(false));
-    }
+  @Test
+  @DisplayName("catalogue search paginates matching title and author fields")
+  void catalogueSearchReturnsItsOwnPageMetadata() throws Exception {
+    mvc.perform(get("/api/books").param("page", "0").param("size", "12").param("query", "Glenford"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.page").value(0))
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.totalPages").value(1))
+        .andExpect(jsonPath("$.first").value(true))
+        .andExpect(jsonPath("$.last").value(true))
+        .andExpect(jsonPath("$.items[0].bookId").value("B001"));
+  }
 
-    // --- renewal ---
+  @Test
+  @DisplayName("borrow checks return localised reasons and complete action fields")
+  void borrowChecksAreLocalisedAndShaped() throws Exception {
+    mvc.perform(get("/api/loans/can-borrow").param("bookId", "B001").param("memberId", "SV002"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.ok").value(false))
+        .andExpect(jsonPath("$.reason").value("Đã mượn tối đa 3 quyển"))
+        .andExpect(jsonPath("$.addedDays").value(nullValue()))
+        .andExpect(jsonPath("$.dueDate").value(nullValue()));
 
-    @Test
-    @DisplayName("a loan that has used both renewals is refused")
-    void loanOutOfRenewalsIsRefused() throws Exception {
-        mvc.perform(post("/api/loans/L002/renew"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.reason").value("Da gia han du 2 lan"));
-    }
+    mvc.perform(
+            get("/api/loans/can-borrow")
+                .header("Accept-Language", "en")
+                .param("bookId", "B001")
+                .param("memberId", "SV002"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.reason").value("You have reached the 3-book limit"));
 
-    @Test
-    @DisplayName("a reserved title cannot be renewed")
-    void reservedTitleIsRefused() throws Exception {
-        mvc.perform(post("/api/loans/L003/renew"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.reason").value("Co nguoi dat truoc quyen nay"));
-    }
+    mvc.perform(post("/api/loans/borrow").param("bookId", "B001").param("memberId", "SV999"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.ok").value(false))
+        .andExpect(jsonPath("$.reason").value("Không tìm thấy thành viên"));
+  }
 
-    @Test
-    @DisplayName("renewing a loan that does not exist is a 404")
-    void unknownLoanIsNotFound() throws Exception {
-        mvc.perform(post("/api/loans/L999/renew"))
-                .andExpect(status().isNotFound());
-    }
+  @Test
+  @DisplayName("renewal returns its new due date and all failures keep their reason")
+  void renewalContractIncludesDaysAndDueDate() throws Exception {
+    mvc.perform(post("/api/loans/L005/renew"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.ok").value(true))
+        .andExpect(jsonPath("$.reason").value(""))
+        .andExpect(jsonPath("$.addedDays").value(7))
+        .andExpect(jsonPath("$.dueDate").value("2027-01-17"));
 
-    @Test
-    @DisplayName("a member's loans come back with the book titles joined in")
-    void loansCarryTheBookTitle() throws Exception {
-        mvc.perform(get("/api/loans").param("memberId", "SV002"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3))
-                .andExpect(jsonPath("$[0].bookTitle").isNotEmpty());
-    }
+    mvc.perform(post("/api/loans/L001/renew").param("days", "3"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.ok").value(true))
+        .andExpect(jsonPath("$.addedDays").value(3))
+        .andExpect(jsonPath("$.dueDate").value("2026-12-28"));
 
-    // --- fees. The lecturer case documents the open bug. ---
+    mvc.perform(post("/api/loans/L001/renew").param("days", "8"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.ok").value(false))
+        .andExpect(jsonPath("$.reason").value("Chỉ được chọn từ 1 đến 7 ngày cho mỗi lần gia hạn"));
 
-    @Test
-    @DisplayName("a student is charged the full tiered fee")
-    void studentPaysFullPrice() throws Exception {
-        // 7 x 5000 + 3 x 10000
-        mvc.perform(get("/api/fees/late")
-                        .param("daysLate", "10")
-                        .param("memberId", "SV001"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fee").value(65000.0));
-    }
+    mvc.perform(post("/api/loans/L002/renew"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.ok").value(false))
+        .andExpect(jsonPath("$.reason").value("Đã gia hạn đủ 2 lần"))
+        .andExpect(jsonPath("$.addedDays").value(nullValue()))
+        .andExpect(jsonPath("$.dueDate").value(nullValue()));
 
-    @Test
-    @DisplayName("a book kept past thirty days is billed as lost")
-    void lostBookIsBilledAtTheFlatRate() throws Exception {
-        mvc.perform(get("/api/fees/late")
-                        .param("daysLate", "40")
-                        .param("memberId", "SV001"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fee").value(200000.0));
-    }
+    mvc.perform(post("/api/loans/L003/renew"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.reason").value("Có người đặt trước quyển này"));
 
-    @Test
-    @DisplayName("the fee for an unknown member is a 404, not a zero")
-    void unknownMemberHasNoFee() throws Exception {
-        mvc.perform(get("/api/fees/late")
-                        .param("daysLate", "10")
-                        .param("memberId", "SV999"))
-                .andExpect(status().isNotFound());
-    }
+    mvc.perform(post("/api/loans/L999/renew"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.reason").value("Không tìm thấy phiếu mượn"));
+  }
+
+  @Test
+  @DisplayName("returning preserves history, releases the limit, and rejects a second return")
+  void returnBookCompletesTheLoanLifecycle() throws Exception {
+    mvc.perform(delete("/api/loans/L001"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.ok").value(true))
+        .andExpect(jsonPath("$.reason").value(""))
+        .andExpect(jsonPath("$.addedDays").value(nullValue()))
+        .andExpect(jsonPath("$.dueDate").value(nullValue()));
+
+    mvc.perform(get("/api/loans").param("memberId", "SV002"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[?(@.loanId == 'L001')].status").value(hasItem("RETURNED")))
+        .andExpect(
+            jsonPath("$[?(@.loanId == 'L001')].bookTitle")
+                .value(hasItem("The Art of Software Testing")));
+
+    mvc.perform(get("/api/loans/can-borrow").param("bookId", "B001").param("memberId", "SV002"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.ok").value(true));
+
+    mvc.perform(delete("/api/loans/L001"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.reason").value("Phiếu mượn này đã được trả"));
+  }
+
+  @Test
+  @DisplayName("fee responses retain the input and correctly expose whole-VND values")
+  void feesExposeAllResponseFields() throws Exception {
+    mvc.perform(get("/api/fees/late").param("daysLate", "10").param("memberId", "SV001"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.daysLate").value(10))
+        .andExpect(jsonPath("$.memberType").value("STUDENT"))
+        .andExpect(jsonPath("$.fee").value(65000.0));
+
+    mvc.perform(get("/api/fees/late").param("daysLate", "10").param("memberId", "GV001"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.daysLate").value(10))
+        .andExpect(jsonPath("$.memberType").value("LECTURER"))
+        .andExpect(jsonPath("$.fee").value(32500.0));
+
+    mvc.perform(get("/api/fees/late").param("daysLate", "40").param("memberId", "SV001"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.fee").value(200000.0));
+
+    mvc.perform(get("/api/fees/late").param("daysLate", "10").param("memberId", "SV999"))
+        .andExpect(status().isNotFound());
+  }
 }

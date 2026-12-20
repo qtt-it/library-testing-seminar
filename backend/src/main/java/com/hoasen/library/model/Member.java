@@ -11,51 +11,100 @@ import jakarta.persistence.Table;
 @Table(name = "member")
 public class Member {
 
-    @Id
-    @Column(name = "member_id")
-    private String memberId;
+  @Id
+  @Column(name = "member_id")
+  private String memberId;
 
-    @Column(name = "full_name")
-    private String fullName;
+  @Column(name = "full_name")
+  private String fullName;
 
-    @Enumerated(EnumType.STRING)
-    private MemberType type;
+  @Column(name = "username")
+  private String username;
 
-    private String password;
+  @Column(name = "email")
+  private String email;
 
-    @Column(name = "borrowed_count")
-    private int borrowedCount;
+  @Enumerated(EnumType.STRING)
+  private MemberType type;
 
-    @Column(name = "unpaid_fee")
-    private double unpaidFee;
+  private String password;
 
-    private boolean locked;
+  @Column(name = "borrowed_count")
+  private int borrowedCount;
 
-    protected Member() {
-    }
+  @Column(name = "unpaid_fee")
+  private double unpaidFee;
 
-    public Member(String memberId, String fullName, MemberType type) {
-        this.memberId = memberId;
-        this.fullName = fullName;
-        this.type = type;
-        this.borrowedCount = 0;
-        this.unpaidFee = 0;
-        this.locked = false;
-    }
+  private boolean locked;
 
-    public String getMemberId() { return memberId; }
-    public String getFullName() { return fullName; }
-    public MemberType getType() { return type; }
+  protected Member() {}
 
-    public String getPassword() { return password; }
-    public void setPassword(String password) { this.password = password; }
+  public Member(String memberId, String fullName, MemberType type) {
+    this.memberId = memberId;
+    this.fullName = fullName;
+    this.type = type;
+    this.borrowedCount = 0;
+    this.unpaidFee = 0;
+    this.locked = false;
+  }
 
-    public int getBorrowedCount() { return borrowedCount; }
-    public void setBorrowedCount(int n) { this.borrowedCount = n; }
+  public String getMemberId() {
+    return memberId;
+  }
 
-    public double getUnpaidFee() { return unpaidFee; }
-    public void setUnpaidFee(double fee) { this.unpaidFee = fee; }
+  public String getFullName() {
+    return fullName;
+  }
 
-    public boolean isLocked() { return locked; }
-    public void setLocked(boolean locked) { this.locked = locked; }
+  public String getUsername() {
+    return username;
+  }
+
+  public void setUsername(String username) {
+    this.username = username;
+  }
+
+  public String getEmail() {
+    return email;
+  }
+
+  public void setEmail(String email) {
+    this.email = email;
+  }
+
+  public MemberType getType() {
+    return type;
+  }
+
+  public String getPassword() {
+    return password;
+  }
+
+  public void setPassword(String password) {
+    this.password = password;
+  }
+
+  public int getBorrowedCount() {
+    return borrowedCount;
+  }
+
+  public void setBorrowedCount(int n) {
+    this.borrowedCount = n;
+  }
+
+  public double getUnpaidFee() {
+    return unpaidFee;
+  }
+
+  public void setUnpaidFee(double fee) {
+    this.unpaidFee = fee;
+  }
+
+  public boolean isLocked() {
+    return locked;
+  }
+
+  public void setLocked(boolean locked) {
+    this.locked = locked;
+  }
 }

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hoa Sen Library — User Flow Report</title>
+    <style>
+      :root{--ink:#1d1d1f;--muted:#6e6e73;--line:#d2d2d7;--accent:#0071e3;--ok:#087443;--warn:#a65300;--bg:#f5f5f7;--card:#fff}*{box-sizing:border-box;margin:0}body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);padding:48px 24px;max-width:880px;margin:0 auto}h1{font-size:28px;letter-spacing:-.02em}h2{font-size:20px;margin:48px 0 8px;padding-top:24px;border-top:1px solid var(--line)}h3{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:28px 0 12px}.meta{color:var(--muted);font-size:14px;margin:6px 0 4px}.skills{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}.chip{font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card)}.flow{list-style:none;padding:0;margin:16px 0}.flow>li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;position:relative}.flow>li+li{margin-top:34px}.flow>li+li::before{content:"";position:absolute;top:-27px;left:32px;width:2px;height:20px;background:var(--accent)}.flow>li+li::after{content:"";position:absolute;top:-12px;left:28px;border:5px solid transparent;border-top-color:var(--accent)}.step-n{display:inline-block;font-size:12px;font-weight:700;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:1px 9px;margin-right:8px;vertical-align:1px}.step-t{font-weight:650}.step-d{color:var(--muted);font-size:14px;margin-top:6px}.cta{font-size:13px;margin-top:8px}.cta b{color:var(--ok)}.branch{font-size:13px;margin-top:8px;padding:8px 12px;background:#f4f6ff;border-left:3px solid var(--accent);border-radius:0 6px 6px 0}table{border-collapse:collapse;width:100%;font-size:14px;background:var(--card)}th,td{text-align:left;padding:9px 12px;border:1px solid var(--line);vertical-align:top}th{background:var(--bg);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}.pass{color:var(--ok);font-weight:650}.warn{color:var(--warn);font-weight:650}.overflow{overflow-x:auto}ul{padding-left:20px}footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}@media print{body{background:#fff;padding:0}.flow>li{break-inside:avoid}}
+    </style>
+  </head>
+  <body>
+    <h1>Hoa Sen Library — User Flow Report</h1>
+    <p class="meta">20 December 2026 · Whole-app UX audit: public discovery, authentication, catalogue and loan management.</p>
+    <div class="skills"><span class="chip">flow-app-shell</span><span class="chip">flow-navigation</span><span class="chip">flow-forms</span><span class="chip">flow-tables</span></div>
+
+    <h2>Summary</h2>
+    <p>The product uses a top-navigation + centred-content shell because its two signed-in tasks are self-contained: browse the catalogue and manage loans. Public information is kept separate from authentication; a responsive navigation menu preserves access to support content below desktop width. Each data flow renders a task-specific loading, empty and error state rather than a blank panel, while commands return both an inline status and a toast.</p>
+
+    <h2>Flow: Discover and sign in</h2>
+    <p class="meta">Pattern source: flow-navigation + flow-forms · Entry point: public home, shared header or footer.</p>
+    <h3>Steps</h3>
+    <ol class="flow">
+      <li><span class="step-n">1</span><span class="step-t">Public home</span><p class="step-d">A focused library introduction has a clear sign-in CTA, borrowing-rule link, catalogue scale and consistent public footer.</p><p class="cta">Primary action: <b>Sign in</b> → dedicated /login route</p></li>
+      <li><span class="step-n">2</span><span class="step-t">Dedicated sign-in</span><p class="step-d">The form accepts username, email or supplied member ID, supports password-manager autocomplete and has a password visibility toggle.</p><p class="cta">Primary action: <b>Sign in</b> → /catalog</p><div class="branch">If credentials are missing or wrong → focused inline alert plus an accented toast; values remain in the fields.</div></li>
+      <li><span class="step-n">3</span><span class="step-t">Account creation</span><p class="step-d">A separate /register route gives visible requirements for username, email convention and an 8–64 character password. Validation happens before the request and field errors return from the API when required.</p><p class="cta">Primary action: <b>Create account</b> → authenticated /catalog</p><div class="branch">If a username or email is already taken → the matching field receives the server’s localized message.</div></li>
+    </ol>
+    <h3>Screen inventory</h3>
+    <div class="overflow"><table><tr><th>Screen</th><th>Purpose</th><th>Primary action</th><th>States</th></tr><tr><td>Home / public pages</td><td>Explain library value and offer support content</td><td>Sign in</td><td>Responsive public menu; footer contains every informational route</td></tr><tr><td>Login</td><td>Authenticate with a flexible identifier</td><td>Sign in</td><td>Busy label, focusable error summary, non-destructive failure</td></tr><tr><td>Register</td><td>Create a student account</td><td>Create account</td><td>Field-level validation, server conflict mapping, busy label</td></tr></table></div>
+    <h3>Anti-pattern audit</h3>
+    <div class="overflow"><table><tr><th>Check</th><th>Verdict</th><th>Note</th></tr><tr><td>Placeholder used as the only label</td><td class="pass">PASS</td><td>Every input has a persistent label and optional hint.</td></tr><tr><td>Authentication hidden in a modal or home panel</td><td class="pass">PASS</td><td>Login and registration each have a shareable, dedicated URL.</td></tr><tr><td>Password requirements or visibility are hidden</td><td class="pass">PASS</td><td>The registration password rule is visible and both forms have a show/hide control.</td></tr><tr><td>Error loses the user’s work</td><td class="pass">PASS</td><td>Input values stay intact; the summary is announced and focusable.</td></tr></table></div>
+
+    <h2>Flow: Find and borrow a book</h2>
+    <p class="meta">Pattern source: flow-app-shell + flow-tables · Entry point: authenticated catalogue.</p>
+    <h3>Steps</h3>
+    <ol class="flow">
+      <li><span class="step-n">1</span><span class="step-t">Catalogue first paint</span><p class="step-d">The signed-in header renders immediately while six book-card skeletons preserve the final layout.</p><p class="cta">Primary action: <b>Search catalogue</b> → server-paginated result page</p></li>
+      <li><span class="step-n">2</span><span class="step-t">Search and browse</span><p class="step-d">Users search by title or author, see availability and reserved status, and move between 12-title pages without a long unbounded list.</p><p class="cta">Primary action: <b>Borrow</b> → borrowing command</p><div class="branch">If search has no matches → focused no-results message and a one-click clear search action.</div></li>
+      <li><span class="step-n">3</span><span class="step-t">Borrow feedback</span><p class="step-d">The relevant card becomes busy; on completion, the catalogue refreshes and the member count updates locally.</p><p class="cta">Primary action: <b>Open loans</b> → /loans from centred app navigation</p><div class="branch">If a rule blocks borrowing → translated reason is retained in an inline alert and a toast.</div></li>
+    </ol>
+    <h3>Screen inventory</h3>
+    <div class="overflow"><table><tr><th>Screen</th><th>Purpose</th><th>Primary action</th><th>States</th></tr><tr><td>Catalogue</td><td>Visual browse of books with availability</td><td>Borrow a title</td><td>6 matching skeleton cards; retryable server error; no-results state; paginated data</td></tr><tr><td>Book card</td><td>Show title, author, metadata and stock</td><td>Borrow</td><td>Unavailable and reserved labels are textual, not colour-only; command-busy state</td></tr></table></div>
+    <h3>Anti-pattern audit</h3>
+    <div class="overflow"><table><tr><th>Check</th><th>Verdict</th><th>Note</th></tr><tr><td>Infinite scroll with a footer or find-again need</td><td class="pass">PASS</td><td>Server pagination exposes current page, previous and next controls.</td></tr><tr><td>Full-page spinner while a query loads</td><td class="pass">PASS</td><td>Header and content frame remain visible; skeletons match cards.</td></tr><tr><td>Fetch error shown as an empty catalogue</td><td class="pass">PASS</td><td>Dedicated error panel retains context and offers retry.</td></tr><tr><td>Mobile forces a wide table</td><td class="pass">PASS</td><td>Book browsing uses responsive cards because cover/title are the primary reading unit.</td></tr></table></div>
+
+    <h2>Flow: Renew, return and estimate a late fee</h2>
+    <p class="meta">Pattern source: flow-app-shell + flow-tables · Entry point: authenticated Loans.</p>
+    <h3>Steps</h3>
+    <ol class="flow">
+      <li><span class="step-n">1</span><span class="step-t">Loan overview</span><p class="step-d">Open and historical counts are visible before the card list. The late-fee estimator is intentionally near the top so policy is readable before action.</p><p class="cta">Primary action: <b>Choose Open, History or All</b> → filtered cards in place</p></li>
+      <li><span class="step-n">2</span><span class="step-t">Renew a qualifying loan</span><p class="step-d">Each card exposes due date, a human-readable renewal allowance and only allows renewal while eligible.</p><p class="cta">Primary action: <b>Renew</b> → refreshed loan record</p><div class="branch">If renewed → success names the exact added days and new due date. If refused → a localized explanation remains visible.</div></li>
+      <li><span class="step-n">3</span><span class="step-t">Return a book</span><p class="step-d">Return is consequential, so it asks for confirmation in a small dialog and preserves the receipt in History after completion.</p><p class="cta">Primary action: <b>Confirm return</b> → returned receipt and refreshed counters</p></li>
+    </ol>
+    <h3>Screen inventory</h3>
+    <div class="overflow"><table><tr><th>Screen</th><th>Purpose</th><th>Primary action</th><th>States</th></tr><tr><td>Loans overview</td><td>Manage active and historical lending</td><td>Renew or return</td><td>Matching loan skeletons; retryable error; filtered empty state with catalogue CTA</td></tr><tr><td>Fee estimator</td><td>Estimate a policy-based amount before action</td><td>Calculate fee</td><td>Numeric input, explanatory text, loading label and locale-aware rounded currency result</td></tr><tr><td>Return confirmation</td><td>Prevent accidental stock/history changes</td><td>Confirm return</td><td>Modal includes book title, cancellation and command-busy state</td></tr></table></div>
+    <h3>Anti-pattern audit</h3>
+    <div class="overflow"><table><tr><th>Check</th><th>Verdict</th><th>Note</th></tr><tr><td>Destructive action without confirmation</td><td class="pass">PASS</td><td>Returning uses an explicit confirmation dialog and keeps history.</td></tr><tr><td>Status only communicated by colour</td><td class="pass">PASS</td><td>Every status pill includes a translated text label.</td></tr><tr><td>Important rule buried below the list</td><td class="pass">PASS</td><td>The fee calculator and policy summary appear above loan cards.</td></tr><tr><td>Toast is the only outcome</td><td class="pass">PASS</td><td>Commands also write persistent inline success or failure feedback.</td></tr></table></div>
+
+    <h2>Open questions &amp; parked items</h2>
+    <ul><li>The teaching application has no real authorization boundary or password hashing. A production deployment needs an identity provider, secure credential storage and a server session/token strategy.</li><li>Public content intentionally remains a concise original course-app experience; exact current opening hours and the full official campus catalogue should be linked to HSU’s official library service before production publication.</li></ul>
+    <footer>Generated with <a href="https://github.com/jpoindexter/ux-flow-skills">ux-flow-skills</a> · patterns audited against the selected skills’ anti-pattern lists.</footer>
+  </body>
+</html>

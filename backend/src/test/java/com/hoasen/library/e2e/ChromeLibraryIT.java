@@ -6,8 +6,8 @@ import org.junit.jupiter.api.DisplayName;
 @DisplayName("Chrome")
 class ChromeLibraryIT extends LibraryScenarios {
 
-    @Override
-    protected String browser() {
-        return "chrome";
-    }
+  @Override
+  protected String browser() {
+    return "chrome";
+  }
 }

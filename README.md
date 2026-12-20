@@ -6,6 +6,8 @@ De tai 17: Sharma & Angmo (2014), "Web based Automation Testing and Tools".
 
 Sinh vien: Quan Trung Thanh - 22503634
 
+Tai lieu ky thuat chi tiet (kien truc, convention FE/BE, nghiep vu, API va chien luoc test) nam tai [docs/](docs/README.md).
+
 ---
 
 ## Noi dung
@@ -33,6 +35,8 @@ Kiem thu don vi hop trang cho he thong muon sach thu vien:
 | Next.js | Giao dien, la phan mem duoc kiem thu | - |
 | Selenium WebDriver | Kiem thu giao dien | Bang IV cua bai bao so 17 |
 | Selenium Grid | Chay nhieu trinh duyet cung luc | Bang IV cua bai bao so 17 |
+| Vitest + Testing Library | Test utility va component React theo props | Frontend unit/component |
+| Prettier + Spotless | Kiem tra format TypeScript/React va Java | CI quality gate |
 | Docker Compose | Dung ca he thong bang mot lenh | de CI chay duoc test giao dien |
 | GitHub Actions | CI tu chay test moi lan day ma | CLO2.2 Automation |
 | Jira | Quan ly story, test case, phieu loi | CLO2.1 |
@@ -81,12 +85,11 @@ Neu may dang chay thu khac o nhung cong do, tao file `.env` canh
 DB_PORT=5433
 API_PORT=8081
 WEB_PORT=3001
-PUBLIC_API_URL=http://host.docker.internal:8081
 ```
 
-`PUBLIC_API_URL` phai doi cung voi `API_PORT`: dia chi nay duoc nhung vao
-bundle cua Next.js luc build chu khong doc luc chay, nen doi mot minh
-`API_PORT` thi trinh duyet van goi cong cu.
+Trinh duyet luon goi `/api` cung origin. Next.js proxy noi bo sang backend,
+nen khong can nhung hostname cua Docker vao JavaScript va Selenium
+hay trinh duyet that deu chay cung mot flow.
 
 ### Chay test giao dien
 
@@ -140,9 +143,10 @@ library-testing/
 │   └── src/
 │       ├── main/java/com/hoasen/library/
 │       │   ├── model/         Book, Member, Loan - thuc the JPA
-│       │   ├── service/       FeeCalculator, LoanService - logic nghiep vu
-│       │   ├── repository/    BookRepository (interface) - cho cam stub
-│       │   └── api/           controller REST
+│       │   ├── service/       FeeCalculator, LoanService - luat nghiep vu
+│       │   ├── application/   use case: auth, danh muc, muon-tra, phi
+│       │   ├── repository/    adapter luu tru (JPA + BookRepository cho stub)
+│       │   └── api/           adapter HTTP: controller + DTO
 │       ├── main/resources/db/migration/   Flyway
 │       └── test/java/com/hoasen/library/
 │           ├── whitebox/      test thiet ke theo nhanh trong ma
@@ -151,6 +155,8 @@ library-testing/
 │           ├── e2e/           Selenium tren Grid
 │           └── stub/          FakeBookRepository
 │
+├── libs/i18n/                   mot nguon dich VI/EN cho Java va Next.js
+├── flow-report.html             UX-flow audit tu ux-flow-skills
 └── frontend/                    Next.js, la phan mem duoc kiem thu
     └── src/
         ├── app/               man hinh dang nhap, danh muc, phieu muon
@@ -160,6 +166,11 @@ library-testing/
 
 Giao dien khong tinh lai luat nghiep vu. Moi quyet dinh deu goi xuong REST,
 nen chi co mot ban luat duy nhat nam ben Java - dung ban ma JUnit dang kiem.
+Backend tach theo Clean Architecture o muc thuc dung cho do an: `api` chi doi
+HTTP thanh input/output; `application` dieu phoi use case va transaction;
+`service` giu luat nghiep vu; `repository` la adapter luu tru. Chuoi dich
+`libs/i18n` duoc ca frontend va backend doc, nen toast va API error khong the
+lech ngon ngu.
 
 Package dat theo ten mien nguoc `hoasen.edu.vn` thanh `com.hoasen`, dung
 quy uoc cua Java va Maven.

@@ -1,12 +1,19 @@
 Summary,Issue Type,Description,Priority,Labels
-Kiểm thử hệ thống mượn sách thư viện,Epic,"Seminar môn Kiểm thử phần mềm, đề tài 17. Kiểm thử đơn vị hộp trắng cho ba hàm nghiệp vụ chính, đo độ bao phủ bằng JaCoCo.",High,seminar
-Tính phí trễ hạn,Story,"Hàm calculateLateFee tính phí khi trả sách trễ. Bậc thang theo số ngày, có giảm giá cho giảng viên và trần phí. Quy tắc BR-01 đến BR-05.",High,fee
-Kiểm tra điều kiện mượn sách,Story,"Hàm canBorrow kiểm tra thành viên có được mượn không: còn sách, chưa quá giới hạn, không nợ phí, không bị khoá. Quy tắc BR-06, BR-07.",Medium,borrow
-Gia hạn phiếu mượn,Story,"Hàm renewLoan cho gia hạn tối đa 2 lần, không gia hạn khi sách có người đặt chỗ hoặc phiếu đã quá hạn. Quy tắc BR-08 đến BR-10.",Medium,renew
-Viết test hộp trắng cho hàm tính phí trễ,Task,"Thiết kế test theo biểu đồ luồng điều khiển. Đếm số ca tối thiểu cho statement coverage rồi branch coverage. Đo bằng JaCoCo, đính kèm báo cáo trước và sau.",High,white-box
-Viết test giá trị biên cho hàm tính phí trễ,Task,"Các mốc 0, 1, 7, 8, 30, 31 ngày và một ca âm. Dùng ParameterizedTest để chạy cả bảng trong một hàm test.",Medium,black-box
-Viết bảng quyết định cho điều kiện mượn,Task,"Lập bảng quyết định với 4 điều kiện, rút ra các luật, mỗi luật một test case.",Medium,black-box
-Viết test chuyển trạng thái cho phiếu mượn,Task,"Vẽ máy trạng thái BORROWED, OVERDUE, RETURNED, LOST. Test cả chuyển hợp lệ và chuyển bị cấm.",Medium,black-box
-Viết stub và driver cho BookRepository,Task,"Tự viết stub thay repository thật thay vì dùng thư viện mock, để minh hoạ rõ cơ chế theo Bài 8.",Medium,unit-test
-Cấu hình CI chạy test và đo bao phủ,Task,"GitHub Actions chạy mvn test mỗi lần đẩy mã, lưu báo cáo JaCoCo làm artifact.",Medium,ci
-Phí trễ không giảm 50% cho giảng viên,Bug,"Xem mô tả chi tiết trong docs/SEM-12-bug.md. Phát hiện qua báo cáo JaCoCo: dòng 52 chưa có test nào đi qua.",High,white-box
+Library Lending System Quality and Delivery,Epic,"Software Testing seminar project 17. Deliver a reliable library lending application with white-box unit tests for the core business rules, JaCoCo coverage, end-to-end tests, and continuous integration.",High,seminar
+Late Fee Calculation,Story,"The calculateLateFee function calculates overdue fees using day-based tiers, a lecturer discount, and a maximum cap. Covers business rules BR-01 to BR-05.",High,fee
+Borrow Eligibility Validation,Story,"The canBorrow function decides whether a member may borrow a book based on stock, borrowing limit, unpaid fees, and account status. Covers BR-06 and BR-07.",Medium,borrow
+Loan Renewal,Story,"The renewLoan function permits at most two seven-day renewals and rejects loans that are overdue or reserved by another reader. Covers BR-08 to BR-10.",Medium,renew
+Loan Return and History,Story,"Provide a confirmed return action that updates stock, preserves the loan history, and gives the reader clear success or failure feedback.",Medium,loan-lifecycle
+Paginated Book Catalogue,Story,"Expose a searchable paginated catalogue in the API and user interface, seed at least 120 books, and retain loading, empty, and retry states.",Medium,catalogue
+Shared Vietnamese and English Messages,Story,"Store user-facing web and API messages in a shared i18n library so server errors, validation feedback, toast notifications, and screens remain consistent in both locales.",Medium,i18n
+Standalone Authentication Screens,Story,"Provide separate login and registration pages. Login accepts a member ID, username, or email; registration explains and enforces username, email, and password conventions.",High,authentication
+White-Box Tests for Late Fee Calculation,Task,"Design tests from the control-flow graph. Establish the minimum cases for statement and branch coverage, measure them with JaCoCo, and attach before-and-after reports.",High,white-box
+Boundary-Value Tests for Late Fee Calculation,Task,"Cover 0, 1, 7, 8, 30, and 31 overdue days plus a negative input. Use a ParameterizedTest so the complete equivalence table runs in one test method.",Medium,black-box
+Decision Table for Borrow Eligibility,Task,"Create a decision table for the four borrowing conditions, derive the rules, and implement at least one test case per rule.",Medium,black-box
+State-Transition Tests for Loans,Task,"Model BORROWED, OVERDUE, RETURNED, and LOST states. Test permitted transitions as well as prohibited transitions and returned history behavior.",Medium,black-box
+Repository Stub and Driver,Task,"Implement a hand-written BookRepository stub instead of a mocking library to demonstrate the stub and driver mechanism from lesson 8.",Medium,unit-test
+Detailed API Contract Tests,Task,"Verify request fields, response fields, HTTP status codes, localized error payloads, pagination metadata, renewal details, validation failures, and rounding behavior.",High,api-test
+Component and Utility Tests,Task,"Test frontend utilities and reusable components with their props, including locale-aware API headers, monetary rounding, authentication forms, and branding links.",High,frontend-test
+Playwright User-Flow Coverage,Task,"Automate successful and failing browser journeys for catalogue search and pagination, borrow, renew, return, authentication, persistent alerts, and localized toast feedback.",High,playwright
+Parallel CI Quality Gates,Task,"Run backend unit tests, backend integration tests, and frontend lint, format, i18n, type, unit, and build checks in independent GitHub Actions jobs. Run browser tests after the required services are ready.",High,ci
+Lecturer Fee Discount Was Not Applied,Bug,"See docs/SEM-12-bug.md. The fee calculation did not apply the 50 percent lecturer discount; the defect was detected by the JaCoCo report and is covered by a regression test.",High,white-box

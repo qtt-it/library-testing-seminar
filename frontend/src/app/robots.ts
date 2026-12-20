@@ -6,9 +6,8 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      // Day la phan mem dung lam doi tuong kiem thu, khong phai dich vu
-      // that, nen chan het. Doi thanh allow khi trien khai that.
-      disallow: "/",
+      allow: "/",
+      disallow: ["/catalog", "/loans"],
     },
     sitemap: `${SITE}/sitemap.xml`,
   };

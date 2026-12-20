@@ -93,11 +93,48 @@
   </dependencies>
 
   <build>
+    <!-- libs/i18n is the single translation catalogue used by the React app
+         and API error responses. Maven copies it into the runtime JAR. -->
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>${project.basedir}/../libs/i18n</directory>
+        <targetPath>i18n</targetPath>
+        <includes>
+          <include>*.json</include>
+        </includes>
+      </resource>
+    </resources>
     <plugins>
 
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+
+      <!-- One deterministic Java style gate for local work and CI. -->
+      <plugin>
+        <groupId>com.diffplug.spotless</groupId>
+        <artifactId>spotless-maven-plugin</artifactId>
+        <version>2.44.3</version>
+        <configuration>
+          <java>
+            <googleJavaFormat>
+              <!-- 1.28.0 is the last google-java-format release that runs
+                   inside the Java 17 build used by this project and CI. -->
+              <version>1.28.0</version>
+            </googleJavaFormat>
+          </java>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
 
       <!-- unit test: chay o moi lan build -->
@@ -107,6 +144,7 @@
         <configuration>
           <excludes>
             <exclude>**/e2e/**</exclude>
+            <exclude>**/*IntegrationTest.java</exclude>
           </excludes>
         </configuration>
       </plugin>
@@ -146,6 +184,27 @@
   </build>
 
   <profiles>
+    <!-- Keeps database-backed HTTP contracts in their own parallel CI lane. -->
+    <profile>
+      <id>integration</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <includes combine.self="override">
+                <include>**/*IntegrationTest.java</include>
+              </includes>
+              <excludes combine.self="override">
+                <exclude>**/e2e/**</exclude>
+              </excludes>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
     <!-- mvn verify -Pe2e: chay them test Selenium -->
     <profile>
       <id>e2e</id>

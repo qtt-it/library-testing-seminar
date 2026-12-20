@@ -19,9 +19,16 @@ services:
       retries: 10
 
   # --- API ---
+  #
+  # Nam trong profile "app" nen `docker compose up -d` khong dung no len.
+  # Luc lam viec thi chay backend bang `mvn spring-boot:run` cho nhanh,
+  # sua ma la no tu nap lai, khong phai dung lai anh Docker moi lan.
+  # Khi can ca he thong, vi du truoc khi quay video: `--profile app`.
   backend:
+    profiles: ["app"]
     build:
-      context: ./backend
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: library-api
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/library
@@ -34,15 +41,18 @@ services:
         condition: service_healthy
 
   # --- giao dien ---
+  #
+  # Cung nam trong profile "app", ly do giong backend: `npm run dev` co
+  # cap nhat nong, anh Docker thi khong.
   frontend:
+    profiles: ["app"]
     build:
-      context: ./frontend
+      context: .
+      dockerfile: frontend/Dockerfile
       args:
-        # Dia chi nay di vao bundle luc build. Trinh duyet goi no, khong phai
-        # may chu, nen phai la dia chi nhin tu ngoai mang Docker chu khong
-        # phai ten service. Tren CI, noi trinh duyet nam trong Grid, dung
-        # host.docker.internal; mac dinh de localhost cho nguoi chay tay.
-        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8080}
+        # Browser code calls same-origin /api. Next's rewrite reaches this
+        # Docker-only address, dung chung cho Selenium trong Grid.
+        API_INTERNAL_URL: http://backend:8080
     container_name: library-web
     ports:
       - "${WEB_PORT:-3000}:3000"

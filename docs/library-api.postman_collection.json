@@ -1,0 +1,1356 @@
+{
+  "info": {
+    "name": "Thu vien Hoa Sen - API",
+    "description": "Bo kiem thu API cho he thong muon sach, dung cho seminar Kiem thu phan mem.\n\nCach chay\n  1. Mo backend: ./dev.sh infra roi ./dev.sh api\n  2. Doi bien baseUrl neu chay cong khac (mac dinh 8080)\n  3. Run collection\n\nKy thuat ap dung\n  - Phan hoach tuong duong (Bai 4): nhom dang nhap, nhom tim kiem\n  - Gia tri bien (Bai 5): nguong 7 / 8 ngay, 30 / 31 ngay, no 50.000d\n  - Bang quyet dinh (Bai 6): thu muc 'Quy tac muon sach', luat R1..R6\n  - Chuyen trang thai (Bai 6): thu muc 'Gia han'\n\nKet qua mong doi: 2 request DO trong thu muc 'Tinh phi tre han'. Do la con bug that o FeeCalculator dong 50, de danh cho phan go loi va kiem thu hoi quy (Bai 11-12). Dung sua truoc khi quay video.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "memberId",
+      "value": ""
+    },
+    {
+      "key": "bookId",
+      "value": ""
+    },
+    {
+      "key": "loanId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Dang nhap",
+      "description": "Kiem tra dang nhap dung va sai. Moi tai khoan o day la mot lop tuong duong khac nhau cua ky thuat phan hoach tuong duong (Bai 4).",
+      "item": [
+        {
+          "name": "Dang nhap dung - sinh vien",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Lop tuong duong: thong tin hop le. Mong doi 200 va ho so dung.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"SV001\",\n  \"password\": \"123456\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('tra dung sinh vien', () => {",
+                  "  pm.expect(b.memberId).to.eql('SV001');",
+                  "  pm.expect(b.type).to.eql('STUDENT');",
+                  "});",
+                  "pm.collectionVariables.set('memberId', b.memberId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dang nhap dung - giang vien",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Giang vien co han muc 10 quyen thay vi 3 (BR-06).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"GV001\",\n  \"password\": \"123456\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('dung loai thanh vien', () =>",
+                  "  pm.expect(pm.response.json().type).to.eql('LECTURER'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sai mat khau",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Lop tuong duong: mat khau sai. Khong duoc tra 200 va khong duoc lo ho so.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"SV001\",\n  \"password\": \"sai-mat-khau\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('tu choi', () => pm.expect(pm.response.code).to.be.oneOf([400, 401]));",
+                  "pm.test('khong lo ten thanh vien', () =>",
+                  "  pm.expect(pm.response.text()).to.not.include('Quan Trung Thanh'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tai khoan khong ton tai",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Lop tuong duong: ma khong co trong he thong.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"KHONG-CO\",\n  \"password\": \"123456\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('tu choi', () => pm.expect(pm.response.code).to.be.oneOf([400, 401]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Danh muc sach",
+      "description": "Phan trang va tim kiem. Gia tri bien cua 'size' duoc kiem o day (Bai 5).",
+      "item": [
+        {
+          "name": "Lay trang dau",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books?page=0&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Truong hop thuong: trang 0, 10 ban ghi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('co du lieu', () => pm.expect(b.items).to.be.an('array').that.is.not.empty);",
+                  "pm.test('moi sach co bia that', () =>",
+                  "  b.items.forEach(x => pm.expect(x.coverUrl).to.include('covers.openlibrary.org')));",
+                  "pm.collectionVariables.set('bookId', b.items[0].bookId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tim theo tu khoa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books?page=0&size=10&query=clean",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "query",
+                  "value": "clean"
+                }
+              ]
+            },
+            "description": "Tim 'Clean' phai ra Clean Code."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('ket qua khop tu khoa', () => {",
+                  "  const it = pm.response.json().items;",
+                  "  pm.expect(it).to.not.be.empty;",
+                  "  it.forEach(b => pm.expect(",
+                  "    (b.title + ' ' + (b.author || '')).toLowerCase()).to.include('clean'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tim khong ra gi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books?page=0&size=10&query=zzzkhongcosachnao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "books"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "query",
+                  "value": "zzzkhongcosachnao"
+                }
+              ]
+            },
+            "description": "Lop tuong duong: tu khoa khong khop. Phai tra mang rong, khong phai loi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 chu khong phai loi', () => pm.response.to.have.status(200));",
+                  "pm.test('mang rong', () => pm.expect(pm.response.json().items).to.be.an('array').that.is.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiet mot cuon",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books/B001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "books",
+                "B001"
+              ]
+            },
+            "description": "Doc mot ban ghi cu the."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('dung cuon', () =>",
+                  "  pm.expect(pm.response.json().book.bookId).to.eql('B001'));",
+                  "pm.test('co bia that', () =>",
+                  "  pm.expect(pm.response.json().book.coverUrl).to.include('covers.openlibrary.org'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sach khong ton tai",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/books/B999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "books",
+                "B999999"
+              ]
+            },
+            "description": "Lop tuong duong: ma sach khong co. Mong doi 404."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Quy tac muon sach",
+      "description": "Bang quyet dinh cua canBorrow (Bai 6). Moi request la mot luat R1..R8.",
+      "item": [
+        {
+          "name": "R1 - Duoc muon",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/can-borrow?memberId=TT001&bookId=B001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "can-borrow"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "TT001"
+                },
+                {
+                  "key": "bookId",
+                  "value": "B001"
+                }
+              ]
+            },
+            "description": "Tat ca dieu kien deu dat: khong khoa, duoi han muc, khong no phi, sach con."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('cho muon', () => pm.expect(pm.response.json().ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R2 - Het han muc 3 quyen",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/can-borrow?memberId=SV002&bookId=B007",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "can-borrow"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "SV002"
+                },
+                {
+                  "key": "bookId",
+                  "value": "B007"
+                }
+              ]
+            },
+            "description": "BR-06: sinh vien toi da 3 quyen. SV002 dang giu dung 3."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('tu choi', () => pm.expect(b.ok).to.be.false);",
+                  "pm.test('bao dung ly do', () => pm.expect(b.reason || '').to.match(/h\\u1ea1n m\\u1ee9c|t\\u1ed1i \\u0111a|3/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R3 - No phi qua 50k",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/can-borrow?memberId=SV003&bookId=B007",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "can-borrow"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "SV003"
+                },
+                {
+                  "key": "bookId",
+                  "value": "B007"
+                }
+              ]
+            },
+            "description": "BR-07: no tren 50.000d thi khong cho muon. SV003 no 60.000d."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('tu choi', () => pm.expect(b.ok).to.be.false);",
+                  "pm.test('bao ve no phi', () => pm.expect(b.reason || '').to.match(/ph\\u00ed|n\\u1ee3/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R4 - Bien: no dung 50k thi van cho",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/can-borrow?memberId=SV004&bookId=B007",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "can-borrow"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "SV004"
+                },
+                {
+                  "key": "bookId",
+                  "value": "B007"
+                }
+              ]
+            },
+            "description": "Gia tri bien (Bai 5). SV004 no dung 50.000d. Luat la 'qua 50k' nen muc nay van duoc muon. Day la cho de sai dau > thanh >=."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('50k dung bang nguong thi van cho muon', () =>",
+                  "  pm.expect(pm.response.json().ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R5 - Tai khoan bi khoa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/can-borrow?memberId=SV009&bookId=B001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "can-borrow"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "SV009"
+                },
+                {
+                  "key": "bookId",
+                  "value": "B001"
+                }
+              ]
+            },
+            "description": "SV009 bi khoa. Khoa phai chan truoc moi dieu kien khac."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('tu choi', () => pm.expect(b.ok).to.be.false);",
+                  "pm.test('bao bi khoa', () => pm.expect(b.reason || '').to.match(/kh\\u00f3a|kh\\u00f3a/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R6 - Sach het ban",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/can-borrow?memberId=TT001&bookId=B003",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "can-borrow"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "TT001"
+                },
+                {
+                  "key": "bookId",
+                  "value": "B003"
+                }
+              ]
+            },
+            "description": "B003 con 0 ban."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('tu choi', () => pm.expect(pm.response.json().ok).to.be.false);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Muon that",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/borrow?memberId=TT001&bookId=B008",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "borrow"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "TT001"
+                },
+                {
+                  "key": "bookId",
+                  "value": "B008"
+                }
+              ]
+            },
+            "description": "Thuc hien muon that. Chay nhieu lan thi so ban se het, nen test o day khong ep buoc phai muon duoc: no kiem rang ket qua PHU HOP voi tinh trang con lai cua sach. Muon duoc thi phai co phieu; het ban thi phai bao dung ly do."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// API tra 200 khi cho muon, 400 khi tu choi. Chay lai nhieu lan thi",
+                  "// so ban giam dan, nen test kiem tinh NHAT QUAN chu khong ep ket qua.",
+                  "pm.test('ma HTTP hop le', () =>",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400]));",
+                  "const b = pm.response.json();",
+                  "pm.test('ket qua nhat quan voi tinh trang sach', () => {",
+                  "  if (b.ok) {",
+                  "    pm.expect(pm.response.code, 'cho muon thi phai 200').to.eql(200);",
+                  "    pm.expect(b.dueDate, 'muon duoc thi phai co han tra').to.not.be.null;",
+                  "  } else {",
+                  "    pm.expect(pm.response.code, 'tu choi thi phai 400').to.eql(400);",
+                  "    pm.expect(b.reason, 'tu choi thi phai co ly do').to.be.a('string').that.is.not.empty;",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Gia han",
+      "description": "Chuyen trang thai phieu muon (Bai 6): BORROWED -> RENEWED, va cac chuyen tiep bi cam.",
+      "item": [
+        {
+          "name": "Gia han hop le",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/L001/renew?days=7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "L001",
+                "renew"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "7"
+                }
+              ]
+            },
+            "description": "BR-08: moi lan gia han them 7 ngay, toi da 2 lan (BR-09).\n\nChay lai nhieu lan thi L001 se dung quota, luc do API tra 400 kem ly do. Test kiem dung luat chu khong ep phai gia han duoc."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ma HTTP hop le', () =>",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400]));",
+                  "const b = pm.response.json();",
+                  "pm.test('dung BR-08 va BR-09', () => {",
+                  "  if (b.ok) {",
+                  "    pm.expect(b.addedDays, 'moi lan them 7 ngay').to.eql(7);",
+                  "    pm.expect(b.dueDate, 'phai co han tra moi').to.not.be.null;",
+                  "  } else {",
+                  "    pm.expect(b.reason, 'tu choi thi phai co ly do').to.be.a('string').that.is.not.empty;",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Da gia han du 2 lan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/L002/renew?days=7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "L002",
+                "renew"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "7"
+                }
+              ]
+            },
+            "description": "BR-09: toi da 2 lan. L002 da dung 2 nen phai bi tu choi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "const b = pm.response.json();",
+                  "pm.test('tu choi', () => pm.expect(b.ok).to.be.false);",
+                  "pm.test('bao dung ly do', () =>",
+                  "  pm.expect(b.reason || '').to.match(/gia h\\u1ea1n|2 l\\u1ea7n/i));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sach da co nguoi dat truoc",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/L003/renew?days=7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "L003",
+                "renew"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "7"
+                }
+              ]
+            },
+            "description": "BR-10: sach bi dat truoc thi khong cho gia han."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));",
+                  "const b = pm.response.json();",
+                  "pm.test('tu choi', () => pm.expect(b.ok).to.be.false);",
+                  "pm.test('co ly do', () =>",
+                  "  pm.expect(b.reason).to.be.a('string').that.is.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Phieu khong ton tai",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/L999999/renew?days=7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "L999999",
+                "renew"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "7"
+                }
+              ]
+            },
+            "description": "Lop tuong duong: ma phieu khong co."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('bao loi', () => pm.expect(pm.response.code).to.be.oneOf([400, 404]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Danh sach phieu muon",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans?memberId=SV002",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "SV002"
+                }
+              ]
+            },
+            "description": "Doc lai de xac nhan thay doi da luu."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('la mang', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Tinh phi tre han",
+      "description": "Gia tri bien quanh nguong 7 va 30 ngay (Bai 5), va BR-04.\n\nCHU Y: muc 'BR-04 giang vien' co y de DO. Day la con bug that trong FeeCalculator dong 50 — code viet LIBRARIAN trong khi luat noi LECTURER. Dung sua truoc khi quay video phan go loi (Bai 11-12).",
+      "item": [
+        {
+          "name": "Tra dung han - khong mat phi",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fees/late?memberId=SV001&daysLate=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fees",
+                "late"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "SV001"
+                },
+                {
+                  "key": "daysLate",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "Bien duoi: 0 ngay tre."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('khong mat phi', () => pm.expect(pm.response.json().fee).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bien 7 ngay - het bac re",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fees/late?memberId=SV001&daysLate=7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fees",
+                "late"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "SV001"
+                },
+                {
+                  "key": "daysLate",
+                  "value": "7"
+                }
+              ]
+            },
+            "description": "BR-01: 7 ngay x 5.000 = 35.000d. Ngay cuoi cua bac re."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('35000', () => pm.expect(pm.response.json().fee).to.eql(35000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bien 8 ngay - sang bac dat",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fees/late?memberId=SV001&daysLate=8",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fees",
+                "late"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "SV001"
+                },
+                {
+                  "key": "daysLate",
+                  "value": "8"
+                }
+              ]
+            },
+            "description": "BR-02: 7x5.000 + 1x10.000 = 45.000d. Ngay dau cua bac dat. Cap 7/8 nay bat loi lech mot don vi."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('45000', () => pm.expect(pm.response.json().fee).to.eql(45000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cham tran 150k",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fees/late?memberId=SV001&daysLate=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fees",
+                "late"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "SV001"
+                },
+                {
+                  "key": "daysLate",
+                  "value": "25"
+                }
+              ]
+            },
+            "description": "BR-05: 25 ngay tinh ra 215.000d nhung bi chan o 150.000d."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('150000', () => pm.expect(pm.response.json().fee).to.eql(150000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bien 31 ngay - coi nhu mat sach",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fees/late?memberId=SV001&daysLate=31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fees",
+                "late"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "SV001"
+                },
+                {
+                  "key": "daysLate",
+                  "value": "31"
+                }
+              ]
+            },
+            "description": "BR-03: qua 30 ngay thi den bu 200.000d, khong ap tran."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200000', () => pm.expect(pm.response.json().fee).to.eql(200000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BR-04 giang vien tra nua phi (DANG DO)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fees/late?memberId=GV001&daysLate=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fees",
+                "late"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "GV001"
+                },
+                {
+                  "key": "daysLate",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "BR-04 noi giang vien tra nua phi: 65.000 / 2 = 32.500d.\n\nRequest nay DANG DO. He thong tra ve 65.000d vi FeeCalculator dong 50 so sanh voi LIBRARIAN thay vi LECTURER. Day la bang chung cua loi, dung de quay video Bai 11."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const a = pm.response.json().fee;",
+                  "pm.test('BR-04: giang vien tra nua phi', () => pm.expect(a).to.eql(32500));",
+                  "if (a === 65000) {",
+                  "  console.log('LOI BR-04: giang vien bi tinh du 65000d thay vi 32500d.');",
+                  "  console.log('Nguyen nhan: FeeCalculator dong 50 so sanh LIBRARIAN thay vi LECTURER.');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thu thu khong duoc giam (DANG DO)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fees/late?memberId=TT001&daysLate=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fees",
+                "late"
+              ],
+              "query": [
+                {
+                  "key": "memberId",
+                  "value": "TT001"
+                },
+                {
+                  "key": "daysLate",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Khong luat nao giam phi cho thu thu, nen phai la 65.000d.\n\nRequest nay DANG DO va la mat con lai cua cung con bug: thu thu duoc giam nham con giang vien thi khong."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const a = pm.response.json().fee;",
+                  "pm.test('thu thu tra du phi', () => pm.expect(a).to.eql(65000));",
+                  "if (a === 32500) console.log('LOI: thu thu duoc giam nham vi dong 50 so sanh LIBRARIAN.');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

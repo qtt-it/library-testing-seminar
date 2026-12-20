@@ -58,7 +58,7 @@ jobs:
       # this step without a second invocation.
       - name: Run unit tests
         working-directory: backend
-        run: mvn -B test
+        run: mvn -B spotless:check test
 
       # The coverage number is the point of the white box chapter, so it is
       # read out of the XML rather than left for a human to open the HTML.
@@ -152,14 +152,16 @@ jobs:
       - name: Run integration tests
         working-directory: backend
         env:
-          DB_URL: jdbc:postgresql://localhost:5432/library
-          DB_USER: library
-          DB_PASSWORD: library
-        run: mvn -B test -Dtest='*IntegrationTest' -DfailIfNoTests=false
+          # The HTTP suite owns a separate schema so it never depends on the
+          # state of a development or browser-test database.
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/library?currentSchema=library_integration
+          TEST_DB_USER: library
+          TEST_DB_PASSWORD: library
+        run: mvn -B spotless:check test -Pintegration -DfailIfNoTests=false
 
   # ---------------------------------------------------------------------------
   frontend:
-    name: Frontend build
+    name: Frontend quality and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -176,9 +178,25 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Verify shared translations
+        working-directory: frontend
+        run: npm run i18n:check
+
+      - name: Verify formatting
+        working-directory: frontend
+        run: npm run format:check
+
       - name: Lint
         working-directory: frontend
         run: npm run lint
+
+      - name: Type check
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Unit and component tests
+        working-directory: frontend
+        run: npm test
 
       # `next build` runs tsc, so a type error fails here rather than at run
       # time in front of the e2e lane.
@@ -188,7 +206,7 @@ jobs:
 
   # ---------------------------------------------------------------------------
   e2e:
-    name: E2E on Selenium Grid
+    name: Browser flows (Selenium Grid)
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -206,8 +224,14 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
       - name: Start the stack
-        run: docker compose up -d --build
+        run: docker compose --profile app up -d --build
 
       # Polls each service rather than sleeping a fixed time. The Spring Boot
       # container is the slow one; Flyway runs both migrations before the port
@@ -242,7 +266,7 @@ jobs:
         working-directory: backend
         env:
           GRID_URL: http://localhost:4444
-          BASE_URL: http://localhost:3000
+          BASE_URL: http://frontend:3000
         run: mvn -B verify -Pe2e -Dsurefire.skip=true
 
       # Container logs are the only way to tell a product bug from a container

@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5433/library?currentSchema=library_integration}
+    username: ${TEST_DB_USER:library}
+    password: ${TEST_DB_PASSWORD:library}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    create-schemas: true
+    schemas: library_integration
+    default-schema: library_integration
+
+logging:
+  level:
+    org.springframework: warn
+    org.hibernate.SQL: warn

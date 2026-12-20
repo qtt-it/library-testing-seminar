@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Toaster } from "@/components/ui/sonner";
+import { SiteFooter } from "@/components/site-footer";
 import "./globals.css";
-
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin", "vietnamese"],
@@ -15,73 +18,80 @@ const geistMono = Geist_Mono({
 // Dia chi that khi trien khai. metadataBase phai co thi Next moi dung duoc
 // duong dan tuyet doi cho the Open Graph; thieu no thi anh chia se khong hien.
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const HSU_SITE = "https://www.hoasen.edu.vn";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE),
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  const locale = await getLocale();
 
-  title: {
-    default: "Thu vien Hoa Sen - He thong muon tra sach",
-    // Cac trang con chi dat tieu de rieng, phan duoi tu noi vao
-    template: "%s | Thu vien Hoa Sen",
-  },
+  return {
+    metadataBase: new URL(SITE),
 
-  description:
-    "Tra cuu danh muc, muon sach va gia han truc tuyen tai Thu vien Dai hoc "
-    + "Hoa Sen. Sinh vien muon toi da 3 quyen, giang vien 10 quyen, gia han "
-    + "2 lan moi lan 7 ngay.",
+    title: {
+      default: t("title"),
+      // Cac trang con chi dat tieu de rieng, phan duoi tu noi vao.
+      template: `%s | ${locale === "en" ? "Hoa Sen University" : "Trường Đại học Hoa Sen"}`,
+    },
 
-  keywords: [
-    "thu vien Hoa Sen",
-    "muon sach",
-    "gia han sach",
-    "tra cuu danh muc",
-    "Dai hoc Hoa Sen",
-    "thu vien truc tuyen",
-  ],
+    description: t("description"),
 
-  authors: [{ name: "Dai hoc Hoa Sen" }],
-  creator: "Dai hoc Hoa Sen",
-  publisher: "Dai hoc Hoa Sen",
+    keywords: [
+      "thu vien Hoa Sen",
+      "muon sach",
+      "gia han sach",
+      "tra cuu danh muc",
+      "Dai hoc Hoa Sen",
+      "thu vien truc tuyen",
+    ],
 
-  applicationName: "Thu vien Hoa Sen",
-  category: "education",
+    authors: [{ name: "Đại học Hoa Sen", url: HSU_SITE }],
+    creator: "Đại học Hoa Sen",
+    publisher: "Đại học Hoa Sen",
 
-  openGraph: {
-    type: "website",
-    locale: "vi_VN",
-    url: SITE,
-    siteName: "Thu vien Hoa Sen",
-    title: "Thu vien Hoa Sen - He thong muon tra sach",
-    description:
-      "Tra cuu danh muc, muon sach va gia han truc tuyen tai Thu vien Dai "
-      + "hoc Hoa Sen.",
-  },
+    applicationName: "Thu vien Hoa Sen",
+    category: "education",
 
-  twitter: {
-    card: "summary_large_image",
-    title: "Thu vien Hoa Sen - He thong muon tra sach",
-    description:
-      "Tra cuu danh muc, muon sach va gia han truc tuyen tai Thu vien Dai "
-      + "hoc Hoa Sen.",
-  },
+    openGraph: {
+      type: "website",
+      locale: locale === "en" ? "en_US" : "vi_VN",
+      url: SITE,
+      siteName: "Đại học Hoa Sen",
+      title: t("title"),
+      description: t("description"),
+      images: [
+        {
+          url: "/hoa-sen-og.png",
+          width: 3000,
+          height: 1687,
+          alt: "trường đại học hoa sen",
+        },
+      ],
+    },
 
-  // Day la phan mem dung de hoc kiem thu, khong nen nam trong ket qua tim
-  // kiem. Bo dong nay khi trien khai that.
-  robots: {
-    index: false,
-    follow: false,
-  },
+    twitter: {
+      card: "summary_large_image",
+      title: t("title"),
+      description: t("description"),
+      images: ["/hoa-sen-og.png"],
+    },
 
-  alternates: {
-    canonical: "/",
-  },
+    icons: {
+      icon: "/hoa-sen-favicon.png",
+      apple: "/hoa-sen-favicon.png",
+    },
 
-  formatDetection: {
-    telephone: false,
-    email: false,
-    address: false,
-  },
-};
+    formatDetection: {
+      telephone: false,
+      email: false,
+      address: false,
+    },
+
+    alternates: {
+      canonical: "/",
+      languages: { vi: "/", en: "/" },
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -103,11 +113,13 @@ const JSON_LD = {
       "@type": "Library",
       "@id": `${SITE}/#library`,
       name: "Thu vien Dai hoc Hoa Sen",
-      url: SITE,
+      url: HSU_SITE,
+      logo: `${SITE}/hoa-sen-university-logo.png`,
+      sameAs: [HSU_SITE],
       parentOrganization: {
         "@type": "CollegeOrUniversity",
-        name: "Dai hoc Hoa Sen",
-        url: "https://www.hoasen.edu.vn",
+        name: "Đại học Hoa Sen",
+        url: HSU_SITE,
       },
       areaServed: { "@type": "City", name: "Thanh pho Ho Chi Minh" },
     },
@@ -137,7 +149,7 @@ const JSON_LD = {
           name: "Gia han duoc bao nhieu lan?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Moi phieu gia han toi da 2 lan, moi lan them 7 ngay. Sach da co nguoi dat truoc hoac da qua han thi khong gia han duoc.",
+            text: "Moi phieu gia han toi da 2 lan, moi lan chon tu 1 den 7 ngay. Sach da co nguoi dat truoc hoac da qua han thi khong gia han duoc.",
           },
         },
         {
@@ -153,10 +165,12 @@ const JSON_LD = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
+
   return (
     <html
-      lang="vi"
+      lang={locale}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
@@ -166,7 +180,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
         />
       </head>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <NextIntlClientProvider>
+          {children}
+          <SiteFooter />
+          <Toaster position="top-right" closeButton richColors />
+        </NextIntlClientProvider>
+      </body>
     </html>
   );
 }

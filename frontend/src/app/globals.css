@@ -174,3 +174,17 @@
     @apply font-sans;
   }
 }
+
+/* Gay sach do len khi vao khung nhin. Chi chay transform va opacity nen
+   trinh duyet khong phai tinh lai bo cuc. prefers-reduced-motion duoc ton
+   trong qua lop motion-safe cua Tailwind. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

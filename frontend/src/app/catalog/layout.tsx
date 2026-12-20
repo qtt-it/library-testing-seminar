@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = {
-  title: "Danh muc sach",
-  description:
-    "Tra cuu danh muc sach va tinh trang con lai tai Thu vien Dai hoc Hoa Sen.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("meta");
+  return {
+    title: t("catalogTitle"),
+    description: t("catalogDescription"),
+  };
+}
 
 export default function CatalogLayout({ children }: LayoutProps<"/catalog">) {
   return children;

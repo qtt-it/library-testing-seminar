@@ -1,23 +1,24 @@
 # --- build ---
 FROM node:22-alpine AS build
-WORKDIR /app
-COPY package*.json ./
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
 RUN npm ci
-COPY . .
+COPY frontend .
+# Shared with Spring Boot; request.ts imports these files directly.
+COPY libs ../libs
 
-# NEXT_PUBLIC_* duoc nhung vao bundle luc BUILD chu khong doc luc chay, nen
-# dia chi API phai di vao tu day. Dat o environment cua container thi khong
-# co tac dung: bundle da co san chuoi cu roi.
-ARG NEXT_PUBLIC_API_URL=http://localhost:8080
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# Next resolves this rewrite while building. Browser code stays same-origin
+# (`/api`), so host browsers and Selenium containers need no URL-specific JS.
+ARG API_INTERNAL_URL=http://backend:8080
+ENV API_INTERNAL_URL=$API_INTERNAL_URL
 RUN npm run build
 
 # --- chay ---
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
-COPY --from=build /app/public ./public
+COPY --from=build /app/frontend/.next/standalone ./
+COPY --from=build /app/frontend/.next/static ./frontend/.next/static
+COPY --from=build /app/frontend/public ./frontend/public
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "frontend/server.js"]
