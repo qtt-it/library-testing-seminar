@@ -2,6 +2,7 @@ package com.hoasen.library.integration;
 
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -155,9 +156,12 @@ class LoanApiIntegrationTest {
         .andExpect(jsonPath("$.items[0].publishedYear").value(2004))
         .andExpect(jsonPath("$.items[0].isbn").value("0471469122"))
         .andExpect(jsonPath("$.items[0].pageCount").value(234))
+        // Checks the SHAPE of the cover URL, not one id. Pinning the id makes
+        // the test fail whenever a migration corrects a cover, which says
+        // nothing about whether the endpoint works.
         .andExpect(
             jsonPath("$.items[0].coverUrl")
-                .value("https://covers.openlibrary.org/b/id/411112-M.jpg"))
+                .value(matchesPattern("https://covers\\.openlibrary\\.org/b/id/\\d+-M\\.jpg")))
         .andExpect(jsonPath("$.items[0].availableCopies").value(3))
         .andExpect(jsonPath("$.items[0].reserved").value(false));
 

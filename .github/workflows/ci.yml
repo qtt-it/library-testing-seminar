@@ -148,9 +148,60 @@ jobs:
       # Surefire excludes **/e2e/**, so this is unit tests only. JaCoCo's
       # report goal is bound to the `test` phase, so the report exists after
       # this step without a second invocation.
+      # BR-04 is a bug kept in the code on purpose: it is the worked example
+      # for the debugging chapter (Bai 11). Two tests prove it is there, and
+      # they stay red until the demo fixes it.
+      #
+      # `-Dmaven.test.failure.ignore` lets the run reach the coverage report
+      # instead of stopping at the first red test. The next step then decides
+      # whether the failures are the two expected ones or something new, so a
+      # real regression still fails the lane.
       - name: Run unit tests
         working-directory: backend
-        run: mvn -B spotless:check test
+        run: mvn -B spotless:check test -Dmaven.test.failure.ignore=true
+
+      # Compares the failures against the allow-list. Anything beyond those
+      # two names, or either of them passing (someone fixed the bug without
+      # updating this), fails the lane.
+      - name: Check failures are only the known BR-04 bug
+        working-directory: backend
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+
+          EXPECTED = {
+              "lecturerPaysHalf",
+              "feeQueryDistinguishesUnknownMembersFromAValidQuote",
+          }
+
+          failed = set()
+          for path in glob.glob("target/surefire-reports/*.xml"):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      failed.add(case.get("name").split("(")[0])
+
+          unexpected = failed - EXPECTED
+          missing = EXPECTED - failed
+
+          for name in sorted(failed & EXPECTED):
+              print(f"expected red (BR-04 demo): {name}")
+
+          if unexpected:
+              print("\nUNEXPECTED failures:", file=sys.stderr)
+              for name in sorted(unexpected):
+                  print(f"  {name}", file=sys.stderr)
+              sys.exit(1)
+
+          if missing:
+              print("\nThese were expected to fail but passed:", file=sys.stderr)
+              for name in sorted(missing):
+                  print(f"  {name}", file=sys.stderr)
+              print("If the BR-04 bug was fixed, drop it from the allow-list "
+                    "in .github/workflows/ci.yml.", file=sys.stderr)
+              sys.exit(1)
+
+          print("\nOnly the two known BR-04 failures. No regression.")
+          PY
 
       # The coverage number is the point of the white box chapter, so it is
       # read out of the XML rather than left for a human to open the HTML.
@@ -251,7 +302,44 @@ jobs:
           TEST_DB_URL: jdbc:postgresql://localhost:5432/library?currentSchema=library_integration
           TEST_DB_USER: library
           TEST_DB_PASSWORD: library
-        run: mvn -B spotless:check test -Pintegration -DfailIfNoTests=false
+        run: mvn -B spotless:check test -Pintegration -DfailIfNoTests=false -Dmaven.test.failure.ignore=true
+
+      # Same allow-list idea as the unit lane: BR-04 reaches the HTTP layer
+      # too, so one integration test is red by design.
+      - name: Check failures are only the known BR-04 bug
+        working-directory: backend
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+
+          EXPECTED = {"feesExposeAllResponseFields"}
+
+          failed = set()
+          for path in glob.glob("target/surefire-reports/*.xml"):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      failed.add(case.get("name").split("(")[0])
+
+          unexpected = failed - EXPECTED
+          missing = EXPECTED - failed
+
+          for name in sorted(failed & EXPECTED):
+              print(f"expected red (BR-04 demo): {name}")
+
+          if unexpected:
+              print("\nUNEXPECTED failures:", file=sys.stderr)
+              for name in sorted(unexpected):
+                  print(f"  {name}", file=sys.stderr)
+              sys.exit(1)
+
+          if missing:
+              print("\nExpected to fail but passed:", file=sys.stderr)
+              for name in sorted(missing):
+                  print(f"  {name}", file=sys.stderr)
+              sys.exit(1)
+
+          print("\nOnly the known BR-04 failure. No regression.")
+          PY
 
   # ---------------------------------------------------------------------------
   # Three frontend jobs, not one. They share no state, so running them in
