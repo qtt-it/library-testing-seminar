@@ -47,7 +47,7 @@ public class FeeCalculator {
     }
 
     // BR-04: lecturers pay half
-    if (member != null && member.getType() == MemberType.LIBRARIAN) {
+    if (member != null && member.getType() == MemberType.LECTURER) {
       fee = fee / 2;
     }
 

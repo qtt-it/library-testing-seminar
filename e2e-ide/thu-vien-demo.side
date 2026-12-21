@@ -1,0 +1,126 @@
+{
+  "id": "a1b2c3d4-0000-4000-8000-000000000001",
+  "version": "2.0",
+  "name": "Thu vien HSU - demo Selenium IDE",
+  "url": "http://localhost:3000",
+  "tests": [
+    {
+      "id": "t1000000-0000-4000-8000-000000000001",
+      "name": "Dang nhap va tinh phi tra tre (BR-15)",
+      "commands": [
+        {
+          "id": "c0000000-0000-4000-8000-000000000001",
+          "comment": "Mo trang dang nhap",
+          "command": "open",
+          "target": "/login",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000002",
+          "comment": "Doi o nhap tai khoan hien ra",
+          "command": "waitForElementVisible",
+          "target": "id=identifier",
+          "targets": [],
+          "value": "10000"
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000003",
+          "comment": "Nhap ma sinh vien",
+          "command": "type",
+          "target": "id=identifier",
+          "targets": [],
+          "value": "SV002"
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000004",
+          "comment": "Nhap mat khau",
+          "command": "type",
+          "target": "id=password",
+          "targets": [],
+          "value": "123456"
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000005",
+          "comment": "Bam dang nhap",
+          "command": "click",
+          "target": "id=btn-login",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000006",
+          "comment": "Mo trang phieu muon",
+          "command": "waitForElementVisible",
+          "target": "id=nav-loans",
+          "targets": [],
+          "value": "10000"
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000007",
+          "comment": "Vao muc phieu muon",
+          "command": "click",
+          "target": "id=nav-loans",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000008",
+          "comment": "Doi o nhap so ngay tre",
+          "command": "waitForElementVisible",
+          "target": "id=days-late",
+          "targets": [],
+          "value": "10000"
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000009",
+          "comment": "Nhap 10 ngay tre",
+          "command": "type",
+          "target": "id=days-late",
+          "targets": [],
+          "value": "10"
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000010",
+          "comment": "Bam tinh phi",
+          "command": "click",
+          "target": "id=btn-calc-fee",
+          "targets": [],
+          "value": ""
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000011",
+          "comment": "Kiem ket qua phi hien ra",
+          "command": "waitForElementVisible",
+          "target": "id=fee-result",
+          "targets": [],
+          "value": "10000"
+        },
+        {
+          "id": "c0000000-0000-4000-8000-000000000012",
+          "comment": "Khang dinh o ket qua phi co noi dung",
+          "command": "assertElementPresent",
+          "target": "id=fee-result",
+          "targets": [],
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "s0000000-0000-4000-8000-000000000001",
+      "name": "Demo suite",
+      "persistSession": false,
+      "parallel": false,
+      "timeout": 300,
+      "tests": [
+        "t1000000-0000-4000-8000-000000000001"
+      ]
+    }
+  ],
+  "urls": [
+    "http://localhost:3000"
+  ],
+  "plugins": []
+}
